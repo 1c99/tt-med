@@ -1,0 +1,7 @@
+Loading weights: total/fast (local directory)
+./.venv/lib/python3.12/site-packages/nnunetv2/utilities/plans_handling/plans_handler.py:37: UserWarning: Detected old nnU-Net plans format. Attempting to reconstruct network architecture parameters. If this fails, rerun nnUNetv2_plan_experiment for your dataset. If you use a custom architecture, please downgrade nnU-Net to the version you implemented this or update your implementation + plans.
+  warnings.warn("Detected old nnU-Net plans format. Attempting to reconstruct network architecture "
+Warming up: 297:nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres
+Warmup complete
+wrote docs/evidence/smoke/totalseg.cpu_fp32.json
+PASS totalseg backend=cpu_fp32 profile=None exit=0 wall_s_host=8.3 {"label_image_sha256_equal": true, "n_labels": 74, "n_labels_ref": 74, "voxel_count_abs_diff_sum": 0} negative_control_fails=True

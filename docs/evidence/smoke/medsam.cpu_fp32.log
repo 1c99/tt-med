@@ -1,0 +1,2 @@
+wrote docs/evidence/smoke/medsam.cpu_fp32.json
+PASS medsam backend=cpu_fp32 profile=None exit=0 wall_s_host=4.0 {"mask_sha256_equal": true, "area_px": 2557, "area_px_ref": 2557, "iou_pred_abs_delta": 0.0} negative_control_fails=True

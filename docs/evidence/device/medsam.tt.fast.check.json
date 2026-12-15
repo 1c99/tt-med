@@ -1,0 +1,45 @@
+{
+ "model": "medsam",
+ "backend": "tt",
+ "profile": "fast",
+ "command": [
+  "~/tt-metal/python_env/bin/python",
+  "-m",
+  "tt_med.cli",
+  "segment",
+  "--model",
+  "medsam",
+  "--input",
+  "sample",
+  "--backend",
+  "tt",
+  "--out",
+  "docs/evidence/device/medsam.tt.fast.json",
+  "--profile",
+  "fast"
+ ],
+ "exit": 0,
+ "wall_s_host": 3.6,
+ "perf_counter_s": 3.6,
+ "omp_num_threads": "4",
+ "reference": "medsam-p150/code/tt_medsam/samples/spleen_10_z026.reference.json",
+ "check": {
+  "mask_dice_vs_fp32": 0.9964925954793453,
+  "iou_pred_abs_err_vs_fp32": 0.000995248556137085,
+  "gates": {
+   "sample.mask_dice_vs_fp32": 0.99,
+   "sample.iou_pred_abs_err_vs_fp32": 0.02
+  },
+  "pass": true
+ },
+ "negative_control": {
+  "mask_dice_vs_fp32": 0.0,
+  "iou_pred_abs_err_vs_fp32": 0.000995248556137085,
+  "gates": {
+   "sample.mask_dice_vs_fp32": 0.99,
+   "sample.iou_pred_abs_err_vs_fp32": 0.02
+  },
+  "pass": false
+ },
+ "result": "PASS"
+}

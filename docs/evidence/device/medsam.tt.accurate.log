@@ -1,0 +1,2 @@
+wrote docs/evidence/device/medsam.tt.accurate.json
+PASS medsam backend=tt profile=accurate exit=0 wall_s_host=3.2 {"mask_dice_vs_fp32": 0.9998044965786901, "iou_pred_abs_err_vs_fp32": 0.000957876443862915} negative_control_fails=True

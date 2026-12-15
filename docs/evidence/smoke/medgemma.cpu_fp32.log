@@ -1,0 +1,13 @@
+
+Fetching 12 files:   0%|          | 0/12 [00:00<?, ?it/s]
+Fetching 12 files: 100%|██████████| 12/12 [00:00<00:00, 4045.95it/s]
+
+Loading weights:   0%|          | 0/883 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/883 [00:00<02:18,  6.38it/s]
+Loading weights:  24%|██▍       | 211/883 [00:00<00:00, 980.09it/s]
+Loading weights:  37%|███▋      | 329/883 [00:00<00:00, 994.09it/s]
+Loading weights:  50%|████▉     | 440/883 [00:00<00:00, 1032.16it/s]
+Loading weights: 100%|██████████| 883/883 [00:00<00:00, 1635.05it/s]
+[transformers] Deprecated: `processor.image_token` will switch from returning `tokenizer.image_token` to `tokenizer.boi_token` in v5.11.
+wrote docs/evidence/smoke/medgemma.cpu_fp32.json
+PASS medgemma backend=cpu_fp32 profile=None exit=0 wall_s_host=15.8 {"text": "No", "text_ref": "No", "token_ids_equal": true} negative_control_fails=True

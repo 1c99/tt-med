@@ -1,0 +1,2 @@
+wrote docs/evidence/device/medsam.tt.fast.json
+PASS medsam backend=tt profile=fast exit=0 wall_s_host=3.6 {"mask_dice_vs_fp32": 0.9964925954793453, "iou_pred_abs_err_vs_fp32": 0.000995248556137085} negative_control_fails=True

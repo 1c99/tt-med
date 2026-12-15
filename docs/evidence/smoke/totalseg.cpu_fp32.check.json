@@ -1,0 +1,39 @@
+{
+ "model": "totalseg",
+ "backend": "cpu_fp32",
+ "profile": null,
+ "command": [
+  ".venv/bin/tt-med",
+  "segment",
+  "--model",
+  "totalseg",
+  "--input",
+  "sample",
+  "--backend",
+  "cpu_fp32",
+  "--out",
+  "docs/evidence/smoke/totalseg.cpu_fp32.json",
+  "--variant",
+  "total/fast"
+ ],
+ "exit": 0,
+ "wall_s_host": 8.3,
+ "perf_counter_s": 8.3,
+ "omp_num_threads": "4",
+ "reference": "totalsegmentator-p150/code/tt_totalseg/samples/totalseg_s0802_ct_3mm.reference.json",
+ "check": {
+  "label_image_sha256_equal": true,
+  "n_labels": 74,
+  "n_labels_ref": 74,
+  "voxel_count_abs_diff_sum": 0,
+  "pass": true
+ },
+ "negative_control": {
+  "label_image_sha256_equal": true,
+  "n_labels": 74,
+  "n_labels_ref": 74,
+  "voxel_count_abs_diff_sum": 1,
+  "pass": false
+ },
+ "result": "PASS"
+}

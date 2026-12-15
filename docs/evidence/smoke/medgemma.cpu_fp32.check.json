@@ -1,0 +1,41 @@
+{
+ "model": "medgemma",
+ "backend": "cpu_fp32",
+ "profile": null,
+ "command": [
+  ".venv/bin/tt-med",
+  "describe",
+  "--model",
+  "medgemma",
+  "--input",
+  "sample",
+  "--backend",
+  "cpu_fp32",
+  "--out",
+  "docs/evidence/smoke/medgemma.cpu_fp32.json",
+  "--prompt",
+  "is there evidence of an aortic aneurysm?\nAnswer with a single word or short phrase.",
+  "--system",
+  "You are an expert radiologist.",
+  "--max-new-tokens",
+  "8"
+ ],
+ "exit": 0,
+ "wall_s_host": 15.8,
+ "perf_counter_s": 15.8,
+ "omp_num_threads": "4",
+ "reference": "medgemma-4b-p150/code/tt_medgemma/samples/vqa_rad_test_0000.reference.json",
+ "check": {
+  "text": "No",
+  "text_ref": "No",
+  "token_ids_equal": true,
+  "pass": true
+ },
+ "negative_control": {
+  "text": "No",
+  "text_ref": "No",
+  "token_ids_equal": false,
+  "pass": false
+ },
+ "result": "PASS"
+}

@@ -1,0 +1,39 @@
+{
+ "tt_med": "0.3.0",
+ "model": "nnunet-resenc",
+ "port": "nnunet-resenc-p150",
+ "task": "segment",
+ "backend": "cpu_fp32",
+ "profile": "accurate",
+ "input": "$TT_MED_PORTS_ROOT/nnunet-resenc-p150/code/tt_nnunet_resenc/samples/msd_spleen_10_crop.nii.gz",
+ "notice": "Research use only. Not a medical device, not for diagnosis or any clinical decision. Unofficial; not affiliated with Tenstorrent. Device evidence per model: 'tt-med info --model <name>' and the port's card.",
+ "result": {
+  "model": "nnunet-resenc-p150",
+  "variant": "msd-spleen",
+  "backend": "cpu_fp32",
+  "profile": null,
+  "shape_zyx": [
+   26,
+   204,
+   204
+  ],
+  "label_image_sha256": "ee10d668d700a18889bff736c8e3e4cae76784d2145878b92abc64a78082dcb8",
+  "voxel_counts": {
+   "spleen": 52654
+  },
+  "network_input_shape": [
+   81,
+   251,
+   251
+  ],
+  "n_tiles": 2,
+  "timing_ms": {
+   "prepare": 5.745,
+   "read": 2.238,
+   "preprocess": 280.389,
+   "network": 32942.137,
+   "export": 218.556,
+   "call": 33732.036
+  }
+ }
+}

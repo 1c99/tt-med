@@ -1,0 +1,148 @@
+{
+ "tt_med": "0.3.0",
+ "model": "totalseg",
+ "port": "totalsegmentator-p150",
+ "task": "segment",
+ "backend": "cpu_fp32",
+ "profile": "accurate",
+ "input": "$TT_MED_PORTS_ROOT/totalsegmentator-p150/code/tt_totalseg/samples/totalseg_s0802_ct_3mm.nii.gz",
+ "notice": "Research use only. Not a medical device, not for diagnosis or any clinical decision. Unofficial; not affiliated with Tenstorrent. Device evidence per model: 'tt-med info --model <name>' and the port's card.",
+ "result": {
+  "model": "totalsegmentator-p150",
+  "variant": "total/fast",
+  "backend": "cpu_fp32",
+  "profile": null,
+  "shape": [
+   102,
+   84,
+   89
+  ],
+  "affine": [
+   [
+    2.989504,
+    0.141467,
+    0.206919,
+    -179.007401
+   ],
+   [
+    -0.141007,
+    2.996662,
+    -0.011995,
+    23.427912
+   ],
+   [
+    -0.207325,
+    0.001769,
+    2.992831,
+    1629.339844
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "label_image_sha256": "21cdba25555adc0cb581f776f6f4402be5354aaae2bf1b33be4f75a9290247af",
+  "n_labels": 74,
+  "voxel_counts": {
+   "spleen": 4870,
+   "kidney_left": 152,
+   "liver": 45213,
+   "stomach": 11861,
+   "adrenal_gland_right": 66,
+   "adrenal_gland_left": 11,
+   "lung_upper_lobe_left": 47363,
+   "lung_lower_lobe_left": 26725,
+   "lung_upper_lobe_right": 34622,
+   "lung_middle_lobe_right": 12864,
+   "lung_lower_lobe_right": 23233,
+   "esophagus": 1086,
+   "trachea": 1767,
+   "thyroid_gland": 491,
+   "vertebrae_T11": 1286,
+   "vertebrae_T10": 2314,
+   "vertebrae_T9": 2698,
+   "vertebrae_T8": 2017,
+   "vertebrae_T7": 782,
+   "vertebrae_T6": 777,
+   "vertebrae_T5": 1255,
+   "vertebrae_T4": 1194,
+   "vertebrae_T3": 1063,
+   "vertebrae_T2": 1114,
+   "vertebrae_T1": 1153,
+   "vertebrae_C7": 708,
+   "vertebrae_C6": 168,
+   "vertebrae_C5": 2,
+   "heart": 18670,
+   "aorta": 6563,
+   "pulmonary_vein": 626,
+   "brachiocephalic_trunk": 154,
+   "subclavian_artery_right": 255,
+   "subclavian_artery_left": 290,
+   "common_carotid_artery_right": 80,
+   "common_carotid_artery_left": 168,
+   "brachiocephalic_vein_left": 471,
+   "brachiocephalic_vein_right": 247,
+   "atrial_appendage_left": 125,
+   "superior_vena_cava": 882,
+   "inferior_vena_cava": 1110,
+   "humerus_left": 869,
+   "humerus_right": 1418,
+   "scapula_left": 4843,
+   "scapula_right": 4582,
+   "clavicula_left": 961,
+   "clavicula_right": 903,
+   "spinal_cord": 1885,
+   "autochthon_left": 6174,
+   "autochthon_right": 5879,
+   "rib_left_1": 540,
+   "rib_left_2": 631,
+   "rib_left_3": 692,
+   "rib_left_4": 763,
+   "rib_left_5": 918,
+   "rib_left_6": 956,
+   "rib_left_7": 420,
+   "rib_left_8": 686,
+   "rib_left_9": 641,
+   "rib_left_10": 334,
+   "rib_left_11": 22,
+   "rib_right_1": 461,
+   "rib_right_2": 618,
+   "rib_right_3": 684,
+   "rib_right_4": 870,
+   "rib_right_5": 1129,
+   "rib_right_6": 1071,
+   "rib_right_7": 872,
+   "rib_right_8": 642,
+   "rib_right_9": 545,
+   "rib_right_10": 279,
+   "rib_right_11": 31,
+   "sternum": 3458,
+   "costal_cartilages": 4483
+  },
+  "parts": [
+   {
+    "key": "297:nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres",
+    "task_id": 297,
+    "checkpoint_sha256": [
+     "1e38e40356adc2706a662e365405a97f862d62a7da65f6bf81d025aee1b979ac"
+    ]
+   }
+  ],
+  "network_input_shapes": {
+   "297:nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres": [
+    89,
+    84,
+    102
+   ]
+  },
+  "timing_ms": {
+   "load": 9.69,
+   "resample_in": 1.334,
+   "part_297": 3446.518,
+   "resample_out": 0.586,
+   "call": 3458.176
+  }
+ }
+}

@@ -1,0 +1,37 @@
+{
+ "model": "medsam",
+ "backend": "cpu_fp32",
+ "profile": null,
+ "command": [
+  ".venv/bin/tt-med",
+  "segment",
+  "--model",
+  "medsam",
+  "--input",
+  "sample",
+  "--backend",
+  "cpu_fp32",
+  "--out",
+  "docs/evidence/smoke/medsam.cpu_fp32.json"
+ ],
+ "exit": 0,
+ "wall_s_host": 4.0,
+ "perf_counter_s": 4.0,
+ "omp_num_threads": "4",
+ "reference": "medsam-p150/code/tt_medsam/samples/spleen_10_z026.reference.json",
+ "check": {
+  "mask_sha256_equal": true,
+  "area_px": 2557,
+  "area_px_ref": 2557,
+  "iou_pred_abs_delta": 0.0,
+  "pass": true
+ },
+ "negative_control": {
+  "mask_sha256_equal": false,
+  "area_px": 2557,
+  "area_px_ref": 2557,
+  "iou_pred_abs_delta": 0.0,
+  "pass": false
+ },
+ "result": "PASS"
+}

@@ -1,0 +1,238 @@
+# One entry per model checkpoint. tt-med holds no model code: each entry points at a port directory under the
+# ports root, the class tt-med imports from it, a task and an adapter (tt_med/adapters.py) for its call shape.
+#
+# status is what ran on one Blackhole p150a in the WAVEFIVE test PC (AMD Ryzen 7 9700X, ASRock B850M, 64 GB DDR5,
+# p150a at PCIe Gen5 x16, Ubuntu 24.04.5; tt-metal v0.81.0-rc1 18b718f8, worker dispatch, 11 x 10 grid), on
+# 2026-12-10 to 2026-12-12:
+#   runs-on-p150            ran on the card; accuracy validation in progress (results in v0.2)
+#   stand-in-weights        ran on the card with another model's weights of the same architecture
+#   in-progress             the port is still being built; listed, not runnable in tt-med
+# An entry with no adapter is listed but not runnable in tt-med, whatever its status; blocked_on says why.
+# Licences are copied from each card; a test checks card.license against them.
+#
+# load: how tt-med builds the model object (kind from_pretrained | init | open), the port's name for each tt-med
+# backend (null: send no backend keyword), environment variables set before the port loads, and (device) the port's
+# p150 opener for a constructor that takes an open device; tt-med opens it for the tt backend, with --device-id.
+# tt-med sends only the keywords the user set; one the constructor cannot take is refused before anything loads.
+# validation: whether accuracy validation results are public yet (coming-soon | published); release v0.1 ships
+# coming-soon, and every public status label reads "Runs on p150a".
+# speed: the short speed cell of the README model table, every number read from the port's WAVEFIVE evidence.
+validation: coming-soon
+models:
+  - key: medsam
+    aliases: [medsam-vit-b]
+    port: medsam-p150
+    import: "tt_medsam:MedSAM"
+    task: segment
+    adapter: segment_boxes
+    modality: "CT / MR / X-ray 2D slice, box prompt"
+    licence: >-
+      research use only (the authors' official medsam_vit_b.pth); the third-party Aniketg6/Fine-Tuned-MedSAM copy
+      of the same file states Apache-2.0
+    licence_url: "https://github.com/bowang-lab/MedSAM"
+    sample: "code/tt_medsam/samples/spleen_10_z026.png"
+    sample_licence: "CC-BY-SA 4.0 (Medical Segmentation Decathlon Task09_Spleen)"
+    status: runs-on-p150
+    speed: "169.6 ms per slice and box (fast)"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+  - key: totalseg
+    aliases: [totalsegmentator]
+    port: totalsegmentator-p150
+    import: "tt_totalseg:TotalSegmentator"
+    task: segment
+    adapter: segment_volume
+    modality: "CT / MR 3D volume (NIfTI), 117 classes in total/default"
+    licence: "per variant: Apache-2.0; CC-BY-4.0 (total_v1); CC-BY-NC-4.0 (brain_aneurysm, opt-in)"
+    licence_url: "https://github.com/wasserth/TotalSegmentator"
+    sample: "code/tt_totalseg/samples/totalseg_s0802_ct_3mm.nii.gz"
+    sample_licence: "CC BY 4.0 (TotalSegmentator dataset v2.0.1, s0802)"
+    status: runs-on-p150
+    speed: "977.7 ms fast, 983.1 ms accurate per served sample CT"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    options:
+      variants_file: "code/tt_totalseg/variants/registry.json"
+  - key: flexray
+    port: flexray-p150
+    import: "tt_flexray.api:FleXray"
+    task: segment
+    adapter: segment_xray
+    modality: "chest / hand X-ray 2D image -> anatomy masks (256 x 256 canvas)"
+    licence: "CC-BY-NC-4.0 weights (VictorButoi/flexray; non-commercial); upstream code MIT"
+    licence_url: "https://huggingface.co/VictorButoi/flexray"
+    sample: "code/tt_flexray/samples/chest_pa_cc0.jpg"
+    sample_licence: "CC0 1.0 (Wikimedia Commons, Mikael Haggstrom)"
+    noncommercial: true
+    status: runs-on-p150
+    speed: "153.8 ms fast, 164.6 ms accurate per image"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+  - key: nnunet-resenc
+    aliases: [nnunet]
+    port: nnunet-resenc-p150
+    import: "tt_nnunet_resenc:NnUNetResEnc"
+    task: segment
+    adapter: segment_volume
+    modality: "3D NIfTI, one file per channel (msd-spleen CT, spider MR, isles2022 MR)"
+    licence: "per variant: CC-BY-SA-4.0 (msd-spleen, the default); CC-BY-4.0 (spider, isles2022)"
+    licence_url: "https://huggingface.co/MIC-DKFZ/nnUNet_msd-spleen"
+    sample: "code/tt_nnunet_resenc/samples/msd_spleen_10_crop.nii.gz"
+    sample_licence: "CC-BY-SA 4.0 (Medical Segmentation Decathlon Task09_Spleen, spleen_10 crop)"
+    status: runs-on-p150
+    speed: "21.6 s per spleen CT (accurate)"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    options:
+      variants_file: "code/tt_nnunet_resenc/variants.json"
+  - key: rad-dino
+    aliases: [raddino]
+    port: rad-dino-p150
+    import: "tt_rad_dino:RadDino"
+    task: embed
+    adapter: embed_image
+    modality: "chest X-ray 2D image -> embedding"
+    licence: "MIT (microsoft/rad-dino; research use only, not for clinical practice)"
+    licence_url: "https://huggingface.co/microsoft/rad-dino"
+    sample: "code/tt_rad_dino/samples/cxr_normal.jpeg"
+    sample_licence: "CC BY 4.0 (Kermany pediatric chest X-ray)"
+    status: runs-on-p150
+    speed: "13.1 ms per image (trace replay, fast)"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+  - key: h-optimus-0
+    aliases: [hoptimus, h-optimus]
+    port: h-optimus-0-p150
+    import: "tt_hoptimus.api:HOptimus"
+    task: embed
+    adapter: embed_tile
+    load:
+      kind: init
+      backends: {cpu_fp32: cpu, tt: tt}
+      device: "tt_hoptimus.tt.device:open_p150"
+    modality: "H&E pathology tile 224 x 224 -> embedding"
+    licence: "Apache-2.0 (bioptimus/H-optimus-0; gated; gate terms: not reviewed by FDA / EMA / MHRA)"
+    licence_url: "https://huggingface.co/bioptimus/H-optimus-0"
+    sample: "code/tt_hoptimus/samples/cmu1_t0.png"
+    sample_licence: "CC0-1.0 (OpenSlide CMU-1.svs tile)"
+    gated: true
+    status: stand-in-weights
+    speed: "109.5 tiles/s fast, 89.9 accurate (batch 64)"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+  - key: midnight
+    port: midnight-p150
+    import: "tt_midnight.api:Midnight"
+    task: embed
+    adapter: embed_tile
+    load:
+      kind: init
+      backends: {cpu_fp32: cpu, tt: tt}
+      device: "tt_midnight.tt.device:open_p150"
+    modality: "H&E pathology tile 224 x 224 -> 3072-value embedding"
+    licence: "MIT (kaiko-ai/midnight weights)"
+    licence_url: "https://huggingface.co/kaiko-ai/midnight"
+    sample: "code/tt_midnight/samples/cmu1_t0.png"
+    sample_licence: "CC0-1.0 (OpenSlide CMU-1.svs tile)"
+    status: runs-on-p150
+    speed: "101.7 tiles/s fast, 85.1 accurate (batch 64)"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+  - key: medgemma
+    aliases: [medgemma-4b, medgemma-4b-it]
+    port: medgemma-4b-p150
+    import: "tt_medgemma:MedGemma"
+    task: describe
+    adapter: describe_image
+    load:
+      env: {MEDGEMMA_MODEL: medgemma-4b-it}
+    modality: "2D medical image + text prompt -> text"
+    licence: "Health AI Developer Foundations Terms of Use"
+    licence_url: "https://developers.google.com/health-ai-developer-foundations/terms"
+    sample: "code/tt_medgemma/samples/vqa_rad_test_0000.png"
+    sample_licence: "CC0-1.0 (VQA-RAD test row 0)"
+    gated: true
+    status: runs-on-p150
+    speed: "decode 20.0 ms/token fast, 29.8 accurate"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+  - key: medgemma-1.5-4b
+    aliases: [medgemma-1.5-4b-it]
+    port: medgemma-4b-p150
+    import: "tt_medgemma:MedGemma"
+    task: describe
+    adapter: describe_image
+    load:
+      env: {MEDGEMMA_MODEL: medgemma-1.5-4b-it}
+    modality: "2D medical image + text prompt -> text"
+    licence: "Health AI Developer Foundations Terms of Use"
+    licence_url: "https://developers.google.com/health-ai-developer-foundations/terms"
+    sample: "code/tt_medgemma/samples/vqa_rad_test_0000.png"
+    sample_licence: "CC0-1.0 (VQA-RAD test row 0)"
+    gated: true
+    status: runs-on-p150
+    speed: "decode 19.9 ms/token fast, 29.6 accurate"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/medgemma-1.5-4b-it/"
+  - key: medgemma-2
+    aliases: [medgemma-2-26b-a4b]
+    port: medgemma-2-p150
+    import: "tt_medgemma2.api:MedGemma2"
+    task: describe
+    adapter: describe_image
+    modality: "2D medical image + text prompt -> text"
+    licence: "Health AI Developer Foundations Terms of Use (google/medgemma-2-26B-A4B-it)"
+    licence_url: "https://developers.google.com/health-ai-developer-foundations/terms"
+    sample: "code/tt_medgemma2/samples/vqa_rad_test_0000.png"
+    sample_licence: "CC0-1.0 (VQA-RAD test row 0)"
+    gated: true
+    status: runs-on-p150
+    speed: "decode 43.3 tok/s fast, 42.0 accurate"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+  - key: gr00t-h
+    aliases: [gr00t]
+    port: gr00t-h-p150
+    import: "tt_gr00t_h:Gr00tH"
+    task: policy
+    adapter: policy_request
+    modality: "surgical robot camera frame + state + instruction -> 50-step action chunk (ucb_dvrk)"
+    licence: "NVIDIA Open Model License (nvidia/GR00T-H-N1.7)"
+    licence_url: "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/"
+    sample: "code/tt_gr00t_h/samples/ucb_565_00060.json"
+    sample_licence: "CC BY 4.0 (Open-H Embodiment, UC Berkeley dVRK debridement)"
+    status: runs-on-p150
+    speed: "65.5 ms fast, 68.8 accurate per action chunk (trace replay)"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+  - key: cosmos-h-dreams
+    aliases: [cosmos]
+    port: cosmos-h-dreams-p150
+    import: "tt_cosmos_dreams:CosmosHDreams"
+    task: worldmodel
+    adapter: worldmodel_rollout
+    modality: "surgical start frame (512 x 288) + robot actions -> generated video frames"
+    licence: "NVIDIA Open Model License (nvidia/Cosmos-H-Dreams)"
+    licence_url: "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/"
+    sample: "code/tt_cosmos_dreams/samples/episode_001866.reference.json"
+    sample_licence: "Apache-2.0 (isaac-for-healthcare/Cosmos-H-Dreams example data)"
+    status: runs-on-p150
+    speed: "8.3 frames/s fast, 8.0 accurate"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+  - key: qwen4
+    aliases: [qwen4-35b-a3b]
+    port: qwen4-35b-a3b-p150
+    import: "tt_qwen4.api:Qwen4"
+    task: llm
+    adapter: llm_chat
+    load:
+      kind: open
+      backends: {tt: null}
+    modality: "text chat -> text (general LLM, not medical; text decoder only, context 2048)"
+    licence: "Apache-2.0 (Qwen/Qwen4-35B-A3B)"
+    licence_url: "https://huggingface.co/Qwen/Qwen4-35B-A3B"
+    domain: general
+    status: runs-on-p150
+    speed: "decode 10.8 tok/s; first token 472.9 ms (16-token prompt)"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+  - key: cellgemma
+    port: cellgemma-p150
+    task: cell
+    modality: "single cell + perturbation -> ranked genes and predicted expression"
+    licence: "Apache-2.0 (google/cellgemma-e4b)"
+    licence_url: "https://huggingface.co/google/cellgemma-e4b"
+    status: runs-on-p150
+    speed: "decode 43.9 ms/token fast, 48.4 accurate"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    blocked_on: >-
+      tt-med has no adapter for its predict call (cell + perturbation in, ranked genes and expression out); use the
+      port's own API or server. tt-bio (moritztng/tt-bio) also serves CellGemma

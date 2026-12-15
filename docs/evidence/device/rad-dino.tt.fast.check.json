@@ -1,0 +1,45 @@
+{
+ "model": "rad-dino",
+ "backend": "tt",
+ "profile": "fast",
+ "command": [
+  "~/tt-metal/python_env/bin/python",
+  "-m",
+  "tt_med.cli",
+  "embed",
+  "--model",
+  "rad-dino",
+  "--input",
+  "sample",
+  "--backend",
+  "tt",
+  "--out",
+  "docs/evidence/device/rad-dino.tt.fast.json",
+  "--profile",
+  "fast"
+ ],
+ "exit": 0,
+ "wall_s_host": 2.2,
+ "perf_counter_s": 2.2,
+ "omp_num_threads": "4",
+ "reference": "rad-dino-p150/code/tt_rad_dino/samples/cxr_normal.reference.json",
+ "check": {
+  "cls_cosine": 0.9998400555998327,
+  "p_pneumonia_abs_err": 0.0013912652529417535,
+  "gates": {
+   "sample.cls_cosine": 0.999,
+   "sample.p_pneumonia_abs_err": 0.05
+  },
+  "pass": true
+ },
+ "negative_control": {
+  "cls_cosine": 0.5117716624760629,
+  "p_pneumonia_abs_err": 0.03014010597790151,
+  "gates": {
+   "sample.cls_cosine": 0.999,
+   "sample.p_pneumonia_abs_err": 0.05
+  },
+  "pass": false
+ },
+ "result": "PASS"
+}

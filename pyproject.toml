@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tt-med"
+version = "0.4.0"
+description = "Unofficial CLI over Tenstorrent Blackhole p150 ports of medical and related models: segmentation, embeddings, image description, surgical policy, world model, LLM. Research use only; not a medical device."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "1c99" }]
+keywords = ["tenstorrent", "blackhole", "p150", "ttnn", "medical-imaging", "segmentation", "medgemma"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+    "Topic :: Scientific/Engineering :: Image Processing",
+]
+requires-python = ">=3.10"
+# The model packages are not dependencies here: they are local editable installs of the sibling ports
+# (see README "Install"), or found under $TT_MED_PORTS_ROOT/<port>/code.
+dependencies = ["pyyaml>=6"]
+
+[project.optional-dependencies]
+test = ["pytest", "numpy", "pillow"]
+
+[project.scripts]
+tt-med = "tt_med.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["tt_med*"]
+
+[tool.setuptools.package-data]
+tt_med = ["registry.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["device: needs ttnn and a Tenstorrent p150"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py310"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]
+ignore = ["B905"]

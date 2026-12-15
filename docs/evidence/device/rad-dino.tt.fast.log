@@ -1,0 +1,4 @@
+$TT_MED_PORTS_ROOT/rad-dino-p150/code/tt_rad_dino/api.py:184: RuntimeWarning: TT_DISPATCH_CORE_TYPE=auto: tt-metal has no Blackhole ETH-dispatch patch (tt_metal/impl/dispatch/topology.cpp), opening the p150 with worker dispatch (11 x 10 grid); set TT_DISPATCH_CORE_TYPE=eth to force ETH
+  enc = TtEncoder(profile, device_id, path)
+wrote docs/evidence/device/rad-dino.tt.fast.json
+PASS rad-dino backend=tt profile=fast exit=0 wall_s_host=2.2 {"cls_cosine": 0.9998400555998327, "p_pneumonia_abs_err": 0.0013912652529417535} negative_control_fails=True

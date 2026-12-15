@@ -1,0 +1,238 @@
+import re
+from pathlib import Path
+
+import pytest
+import yaml
+
+from tt_med import registry
+from tt_med.registry import RegistryError, load_registry, public_label, validation_state
+
+PORT_DIRS = {"rad-dino-p150", "medsam-p150", "medgemma-4b-p150", "totalsegmentator-p150", "flexray-p150",
+             "h-optimus-0-p150", "gr00t-h-p150", "cosmos-h-dreams-p150", "midnight-p150", "nnunet-resenc-p150",
+             "qwen4-35b-a3b-p150", "medgemma-2-p150", "cellgemma-p150"}
+
+
+def _entry(**over):
+    e = {"key": "m", "port": "m-p150", "import": "pkg.mod:Model", "task": "embed", "adapter": "embed_image",
+         "modality": "chest X-ray", "licence": "MIT", "licence_url": "https://x", "sample": "s.png",
+         "sample_licence": "CC0-1.0", "gated": False, "status": "runs-on-p150", "evidence": "packaging/evidence/p150/"}
+    e.update(over)
+    return e
+
+
+def _keys(reg, **match):
+    return {k for k, e in reg.items() if all(getattr(e, a) == v for a, v in match.items())}
+
+
+def test_shipped_registry_has_one_entry_per_port_and_a_medgemma_1_5_checkpoint():
+    reg = load_registry()
+    assert {e.port for e in reg.values()} == PORT_DIRS
+    assert [k for k, e in reg.items() if e.port == "medgemma-4b-p150"] == ["medgemma", "medgemma-1.5-4b"]
+
+
+def test_shipped_registry_states_an_honest_status_per_model():
+    reg = load_registry()
+    assert _keys(reg, status="runs-on-p150") == {"totalseg", "rad-dino", "medgemma", "medgemma-1.5-4b",
+                                                 "midnight", "nnunet-resenc", "gr00t-h", "cosmos-h-dreams", "qwen4"}
+    assert _keys(reg, status="runs-on-p150-with-gaps") == {"medsam", "flexray", "medgemma-2", "cellgemma"}
+    assert _keys(reg, status="stand-in-weights") == {"h-optimus-0"}
+    assert _keys(reg, status="in-progress") == set()
+    assert {k for k, e in reg.items() if not e.runnable} == {"cellgemma"}
+
+
+def test_shipped_registry_maps_each_port_to_a_task():
+    reg = load_registry()
+    assert {t: _keys(reg, task=t) for t in registry.TASKS} == {
+        "segment": {"medsam", "totalseg", "flexray", "nnunet-resenc"},
+        "embed": {"rad-dino", "h-optimus-0", "midnight"},
+        "describe": {"medgemma", "medgemma-1.5-4b", "medgemma-2"},
+        "policy": {"gr00t-h"}, "worldmodel": {"cosmos-h-dreams"}, "llm": {"qwen4"}, "cell": {"cellgemma"}}
+
+
+def test_shipped_registry_tags_licence_and_domain():
+    reg = load_registry()
+    assert _keys(reg, noncommercial=True) == {"flexray"}
+    assert _keys(reg, gated=True) == {"medgemma", "medgemma-1.5-4b", "medgemma-2", "h-optimus-0"}
+    assert _keys(reg, domain="general") == {"qwen4"}
+
+
+def test_every_gap_status_names_its_gaps():
+    for key, e in load_registry().items():
+        if e.status in ("runs-on-p150-with-gaps", "stand-in-weights"):
+            assert e.gaps, key
+
+
+def test_listed_only_entry_needs_no_adapter_or_sample():
+    e = load_registry(entries=[{"key": "x", "port": "x-p150", "task": "cell", "modality": "m", "licence": "MIT",
+                                "licence_url": "u", "status": "in-progress", "blocked_on": "weights pending"}])["x"]
+    assert e.adapter is None and not e.runnable and e.blocked_on == "weights pending"
+
+
+def test_listed_only_entry_must_say_what_blocks_it():
+    with pytest.raises(RegistryError, match="blocked_on"):
+        load_registry(entries=[_entry(adapter=None, status="in-progress")])
+
+
+def test_device_status_needs_an_evidence_pointer():
+    with pytest.raises(RegistryError, match="evidence"):
+        load_registry(entries=[_entry(evidence=None)])
+
+
+@pytest.mark.parametrize("bad, msg", [
+    ({"task": "predict"}, "task"),
+    ({"adapter": "nope"}, "adapter"),
+    ({"import": "no_colon"}, "import"),
+    ({"licence": ""}, "licence"),
+    ({"status": "shipped"}, "status"),
+    ({"domain": "veterinary"}, "domain"),
+    ({"load": {"kind": "build"}}, "kind"),
+    ({"load": {"backends": {"gpu": "cuda"}}}, "backends"),
+    ({"load": {"colour": 1}}, "load"),
+    ({"load": {"device": "no_colon"}}, "device"),
+])
+def test_invalid_entry_is_rejected(bad, msg):
+    with pytest.raises(RegistryError, match=msg):
+        load_registry(entries=[_entry(**bad)])
+
+
+def test_adapter_must_fit_task():
+    with pytest.raises(RegistryError, match="adapter"):
+        load_registry(entries=[_entry(task="segment", adapter="embed_image")])
+
+
+def test_runnable_entry_with_an_input_needs_a_sample_but_llm_does_not():
+    with pytest.raises(RegistryError, match="sample"):
+        load_registry(entries=[_entry(sample=None)])
+    e = load_registry(entries=[_entry(task="llm", adapter="llm_chat", sample=None, sample_licence=None)])["m"]
+    assert e.runnable and e.sample is None
+
+
+def test_alias_resolves_to_entry():
+    assert registry.lookup(load_registry(), "totalsegmentator").key == "totalseg"
+
+
+def test_unknown_model_lists_known_ones():
+    with pytest.raises(RegistryError, match="medsam"):
+        registry.lookup(load_registry(), "nope")
+
+
+def test_duplicate_key_or_alias_is_rejected():
+    with pytest.raises(RegistryError, match="duplicate"):
+        load_registry(entries=[_entry(), _entry()])
+    with pytest.raises(RegistryError, match="duplicate"):
+        load_registry(entries=[_entry(), _entry(key="n", aliases=["m"])])
+
+
+def test_every_port_with_a_card_has_a_registry_entry(ports_root):
+    carded = {p.parent.name for p in ports_root.glob("*/tt-model.yaml")}
+    assert carded <= {e.port for e in load_registry().values()}
+
+
+def test_every_evidence_pointer_is_the_wavefive_evidence():
+    for key, e in load_registry().items():
+        assert e.evidence and e.evidence.startswith("packaging/evidence/p150/wavefive-r7-9700x/"), key
+
+
+def test_every_evidence_pointer_exists_in_its_port(ports_root):
+    for key, e in load_registry().items():
+        if e.evidence:
+            assert (ports_root / e.port / e.evidence).exists(), (key, e.evidence)
+
+
+def test_shipped_variants_files_list_the_default_variant(ports_root):
+    from tt_med.adapters import served_variants
+    from tt_med.ports import port_dir
+    reg = load_registry()
+    names = served_variants(reg["totalseg"], port_dir(reg["totalseg"]))
+    assert names is not None and "total/fast" in names and "total_v3/fastest" in names
+    assert set(served_variants(reg["nnunet-resenc"], port_dir(reg["nnunet-resenc"]))) == {
+        "msd-spleen", "spider", "isles2022"}
+
+
+RANK = {"GAP": 0, "PASS-partial": 1, "PASS": 2}
+
+
+def _doc_verdicts() -> dict[str, dict[str, str]]:
+    """Worst verdict per model and profile in the parity doc's p150a results table."""
+    path = Path(__file__).resolve().parents[1] / "docs" / "implementation-parity.md"
+    if not path.is_file():
+        pytest.skip("docs/implementation-parity.md ships once the registry's validation switch is published")
+    doc = path.read_text()
+    out: dict[str, dict[str, str]] = {}
+    for line in doc.split("## Results", 1)[1].split("\n## ", 1)[0].splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 6 or cells[0] in ("model", "---"):
+            continue
+        model, profile, verdict = cells[0].split()[0].strip("`"), cells[1], cells[-1].split()[0]
+        cur = out.setdefault(model, {}).get(profile)
+        if cur is None or RANK[verdict] < RANK[cur]:
+            out[model][profile] = verdict
+    return out
+
+
+def test_registry_parity_matches_the_parity_doc():
+    verdicts = _doc_verdicts()
+    for key, e in load_registry().items():
+        want = ", ".join(f"{p} {v}" for p, v in verdicts[key].items()) if key in verdicts else "not rated"
+        assert e.parity == want, key
+
+
+def test_parity_doc_reader_sees_the_p150_gaps():
+    v = _doc_verdicts()
+    assert v["flexray"] == {"fast": "PASS", "accurate": "GAP"}
+    assert v["medsam"] == {"fast": "GAP", "accurate": "PASS"}
+    assert v["totalseg"] == {"fast": "PASS-partial", "accurate": "PASS"}
+    assert v["qwen4"] == {"fast": "PASS", "accurate": "PASS"}
+    assert v["medgemma-2"] == {"fast": "GAP", "accurate": "GAP"}
+    assert v["cellgemma"] == {"fast": "GAP", "accurate": "GAP"}
+    assert v["rad-dino"] == {"fast": "PASS", "accurate": "PASS"}
+
+
+def test_a_gap_in_the_parity_doc_is_a_gap_status():
+    for key, e in load_registry().items():
+        assert ("GAP" in e.parity) == (e.status == "runs-on-p150-with-gaps"), key
+
+
+def test_registry_licence_agrees_with_each_port_card(ports_root):
+    for key, e in load_registry().items():
+        card = ports_root / e.port / "tt-model.yaml"
+        if not card.is_file():
+            continue
+        lic = yaml.safe_load(card.read_text())["card"]["license"]
+        if e.card_licence_override:
+            assert lic["id"] == e.card_licence_override["card_id"], f"{key}: card fixed; drop the override"
+            continue
+        if lic["id"] == "other":
+            assert lic["link"] == e.licence_url, key
+        else:
+            assert lic["id"].lower() in e.licence.lower(), key
+
+
+def test_load_device_is_read():
+    e = load_registry(entries=[_entry(load={"kind": "init", "device": "pkg.tt.device:open_p150"})])["m"]
+    assert e.load.device == "pkg.tt.device:open_p150"
+    assert load_registry(entries=[_entry()])["m"].load.device is None
+
+
+def test_every_speed_number_is_copied_from_its_headline():
+    for e in load_registry().values():
+        assert e.speed, f"{e.key}: the README table needs a speed cell"
+        missing = [n for n in re.findall(r"\d+(?:\.\d+)?", e.speed) if n not in re.findall(r"\d+(?:\.\d+)?", e.headline)]
+        assert not missing, f"{e.key}: speed numbers {missing} are not in its headline"
+
+
+def test_public_label_hides_gate_results_until_validation_is_published():
+    reg = load_registry()
+    assert validation_state() == "coming-soon"
+    assert {public_label(e, "coming-soon") for e in reg.values()} <= {"Runs on p150a", "Runs on p150a (stand-in weights)"}
+    assert public_label(reg["medgemma-2"], "published") == "PARTIAL (350/353 gates)"
+    assert public_label(reg["rad-dino"], "published") == "PASS"
+    assert public_label(reg["h-optimus-0"], "published") == "Not rated (stand-in weights)"
+
+
+def test_a_partial_label_without_exact_counts_is_refused():
+    e = load_registry(entries=[_entry(status="runs-on-p150-with-gaps", gaps=["g"])])["m"]
+    with pytest.raises(RegistryError, match="exact gate counts"):
+        public_label(e, "published")
+    with pytest.raises(RegistryError, match="gates needs integers"):
+        load_registry(entries=[_entry(gates={"passed": 5, "total": 3})])

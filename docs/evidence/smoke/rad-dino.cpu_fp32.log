@@ -1,0 +1,2 @@
+wrote docs/evidence/smoke/rad-dino.cpu_fp32.json
+PASS rad-dino backend=cpu_fp32 profile=None exit=0 wall_s_host=1.4 {"cls_cosine": 0.9999999999999999, "cls_max_abs": 0.0, "p_pneumonia_abs_err": 0.0} negative_control_fails=True

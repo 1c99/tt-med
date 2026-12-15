@@ -1,0 +1,5 @@
+Loading weights: msd-spleen (Hugging Face Hub)
+Warming up: msd-spleen
+Warmup complete
+wrote docs/evidence/smoke/nnunet-resenc.cpu_fp32.json
+PASS nnunet-resenc backend=cpu_fp32 profile=None exit=0 wall_s_host=52.4 {"label_image_sha256_equal": true, "voxel_counts": {"spleen": 52654}, "voxel_counts_ref": {"spleen": 52654}} negative_control_fails=True

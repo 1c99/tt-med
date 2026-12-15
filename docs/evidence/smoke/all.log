@@ -1,0 +1,6 @@
+PASS medsam backend=cpu_fp32 profile=None exit=0 wall_s_host=4.0 {"mask_sha256_equal": true, "area_px": 2557, "area_px_ref": 2557, "iou_pred_abs_delta": 0.0} negative_control_fails=True
+PASS totalseg backend=cpu_fp32 profile=None exit=0 wall_s_host=8.3 {"label_image_sha256_equal": true, "n_labels": 74, "n_labels_ref": 74, "voxel_count_abs_diff_sum": 0} negative_control_fails=True
+PASS rad-dino backend=cpu_fp32 profile=None exit=0 wall_s_host=1.4 {"cls_cosine": 0.9999999999999999, "cls_max_abs": 0.0, "p_pneumonia_abs_err": 0.0} negative_control_fails=True
+PASS medgemma backend=cpu_fp32 profile=None exit=0 wall_s_host=15.8 {"text": "No", "text_ref": "No", "token_ids_equal": true} negative_control_fails=True
+PASS nnunet-resenc backend=cpu_fp32 profile=None exit=0 wall_s_host=52.4 {"label_image_sha256_equal": true, "voxel_counts": {"spleen": 52654}, "voxel_counts_ref": {"spleen": 52654}} negative_control_fails=True
+smoke_all: 5 run, 0 failed

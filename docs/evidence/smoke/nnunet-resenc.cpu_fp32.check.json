@@ -1,0 +1,43 @@
+{
+ "model": "nnunet-resenc",
+ "backend": "cpu_fp32",
+ "profile": null,
+ "command": [
+  ".venv/bin/tt-med",
+  "segment",
+  "--model",
+  "nnunet-resenc",
+  "--input",
+  "sample",
+  "--backend",
+  "cpu_fp32",
+  "--out",
+  "docs/evidence/smoke/nnunet-resenc.cpu_fp32.json"
+ ],
+ "exit": 0,
+ "wall_s_host": 52.4,
+ "perf_counter_s": 52.4,
+ "omp_num_threads": "4",
+ "reference": "nnunet-resenc-p150/code/tt_nnunet_resenc/samples/sample.reference.json",
+ "check": {
+  "label_image_sha256_equal": true,
+  "voxel_counts": {
+   "spleen": 52654
+  },
+  "voxel_counts_ref": {
+   "spleen": 52654
+  },
+  "pass": true
+ },
+ "negative_control": {
+  "label_image_sha256_equal": true,
+  "voxel_counts": {
+   "spleen": 52654
+  },
+  "voxel_counts_ref": {
+   "spleen": 52655
+  },
+  "pass": false
+ },
+ "result": "PASS"
+}

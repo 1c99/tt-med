@@ -1,0 +1,18 @@
+tt-med
+Copyright 2026 1c99
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Research use only. Not a medical device. Not for diagnosis or treatment.
+
+tt-med is unofficial and is not affiliated with or endorsed by Tenstorrent or by the owner of any model it lists.
+tt-metal and TTNN are Tenstorrent's (Apache-2.0). The command-line shape follows tt-bio (moritztng/tt-bio).
+
+tt-med contains no model code and no model weights, and it never downloads or redistributes weights itself. It
+imports separately installed ports, each under its own code licence and NOTICE. Each model's weights stay under
+their own terms (listed in README.md and by `tt-med list`) and are downloaded by the port from the upstream
+repository at run time.
+
+docs/evidence/ holds tt-med's own outputs on the ports' shipped public samples (CC0, CC BY 4.0 and CC-BY-SA 4.0
+images and volumes, credited in each port's NOTICE). No patient data is included beyond those public,
+de-identified samples.
