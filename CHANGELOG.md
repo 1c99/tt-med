@@ -6,6 +6,14 @@ All notable changes to tt-med are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-17
+
+### Fixed
+
+- The MedGemma 1.5 entry's evidence pointer named `packaging/evidence/p150/wavefive-r7-9700x/medgemma-1.5-4b-it/`,
+  which medgemma-4b-p150 no longer ships since its v0.1.1; it now names the shipped
+  `packaging/evidence/p150/wavefive-r7-9700x/speed/medgemma-1.5-4b-it/`, where its speed cell is read from.
+
 ## [0.5.0] - 2026-12-17
 
 ### Added

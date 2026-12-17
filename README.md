@@ -132,7 +132,7 @@ Cite the upstream model you use; each port's README gives its reference. To cite
   author  = {1c99},
   title   = {tt-med: medical AI models on Tenstorrent Blackhole p150a},
   year    = {2026},
-  version = {0.5.0},
+  version = {0.5.1},
   url     = {https://github.com/1c99/tt-med}
 }
 ```

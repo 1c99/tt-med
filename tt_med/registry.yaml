@@ -213,7 +213,7 @@ models:
     gated: true
     status: runs-on-p150
     speed: "decode 19.9 ms/token fast, 29.6 accurate"
-    evidence: "packaging/evidence/p150/wavefive-r7-9700x/medgemma-1.5-4b-it/"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/speed/medgemma-1.5-4b-it/"
   - key: medgemma-2
     aliases: [medgemma-2-26b-a4b]
     port: medgemma-2-p150
