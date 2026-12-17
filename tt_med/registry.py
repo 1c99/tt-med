@@ -28,6 +28,13 @@ PUBLIC_LABELS = {  # (status, validation state) -> the one label every README, b
     ("in-progress", "published"): "In progress",
 }
 NEEDS_EVIDENCE = ("runs-on-p150", "runs-on-p150-with-gaps", "stand-in-weights")
+# Accuracy check v2 (docs/GATES_V2_PREREG.md). An entry with validation: published carries its port's result, copied
+# from the port's results.json by scripts/sync_accuracy.py; the global validation switch above stays coming-soon,
+# so the v1 labels of PUBLIC_LABELS never show.
+V2_VERDICTS = ("PASS", "FAIL", "INCONCLUSIVE", "NO-DATA", "NOT-GATED")
+V2_PROFILES = ("accurate", "fast")
+V2_RESULTS = "packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json"
+IN_PROGRESS = "in progress"
 DOMAINS = ("medical", "general")
 LOAD_KINDS = ("from_pretrained", "init", "open")
 REQUIRED = ("key", "port", "task", "modality", "licence", "licence_url", "status")
@@ -35,6 +42,59 @@ REQUIRED = ("key", "port", "task", "modality", "licence", "licence_url", "status
 
 class RegistryError(ValueError):
     pass
+
+
+@dataclass(frozen=True)
+class Accuracy:
+    """A port's accuracy check v2 result: its verdict, the day it was scored, the results file inside the port and
+    the row count per verdict for each profile."""
+    verdict: str
+    scored: str
+    results: str
+    counts: dict  # profile -> {verdict: rows}
+
+    def cell(self, profile: str) -> str:
+        c = self.counts.get(profile) or {}
+        return ", ".join(f"{c[v]} {v}" for v in V2_VERDICTS if c.get(v)) or "no rows"
+
+
+def port_verdict(counts: dict) -> str:
+    """The pre-registered roll-up over all rows (GATES_V2_PREREG.md section 4)."""
+    total = {v: sum((c or {}).get(v, 0) for c in counts.values()) for v in V2_VERDICTS}
+    if total["FAIL"]:
+        return "FAIL"
+    if total["INCONCLUSIVE"]:
+        return "INCONCLUSIVE"
+    return "PASS" if total["PASS"] else "NO-DATA"
+
+
+def _accuracy(raw: dict, where: str) -> Accuracy | None:
+    validation, acc = raw.get("validation"), raw.get("accuracy")
+    if validation not in (None, "published"):
+        raise RegistryError(f"{where}: validation {validation!r} must be published or absent")
+    if (validation == "published") != (acc is not None):
+        raise RegistryError(f"{where}: validation: published and an accuracy result go together")
+    if acc is None:
+        return None
+    unknown = set(acc) - {"verdict", "scored", "results", *V2_PROFILES}
+    if unknown:
+        raise RegistryError(f"{where}: accuracy has unknown fields {sorted(unknown)}")
+    counts = {}
+    for p in V2_PROFILES:
+        c = acc.get(p) or {}
+        if set(c) - set(V2_VERDICTS) or not all(isinstance(n, int) and n > 0 for n in c.values()):
+            raise RegistryError(f"{where}: accuracy.{p} must map verdicts {V2_VERDICTS} to row counts > 0")
+        counts[p] = dict(c)
+    if not any(counts.values()):
+        raise RegistryError(f"{where}: accuracy has no rows")
+    if acc.get("verdict") not in V2_VERDICTS[:4] or acc["verdict"] != port_verdict(counts):
+        raise RegistryError(f"{where}: accuracy verdict {acc.get('verdict')!r} is not the roll-up of its rows "
+                            f"({port_verdict(counts)})")
+    if not str(acc.get("scored") or "").strip() or acc.get("results") != V2_RESULTS:
+        raise RegistryError(f"{where}: accuracy needs scored and results: {V2_RESULTS}")
+    if raw["status"] not in NEEDS_EVIDENCE:
+        raise RegistryError(f"{where}: an accuracy result needs a status that ran on the card")
+    return Accuracy(verdict=acc["verdict"], scored=str(acc["scored"]), results=acc["results"], counts=counts)
 
 
 @dataclass(frozen=True)
@@ -77,6 +137,7 @@ class ModelEntry:
     card_licence_override: dict | None = None
     speed: str | None = None
     gates: tuple[int, int] | None = None  # (passed, total) frozen gates on the p150a
+    accuracy: Accuracy | None = None  # accuracy check v2, present only when the entry's validation is published
 
     @property
     def runnable(self) -> bool:
@@ -128,7 +189,7 @@ def _entry(raw: dict) -> ModelEntry:
                       parity=str(raw.get("parity") or "not rated"), aliases=tuple(raw.get("aliases") or ()),
                       options=dict(raw.get("options") or {}), load=_load(raw.get("load") or {}, where),
                       card_licence_override=raw.get("card_licence_override"), speed=raw.get("speed"),
-                      gates=_gates(raw.get("gates"), where))
+                      gates=_gates(raw.get("gates"), where), accuracy=_accuracy(raw, where))
 
 
 def _gates(raw, where: str) -> tuple[int, int] | None:
@@ -186,6 +247,14 @@ def public_label(e: ModelEntry, state: str | None = None) -> str:
             raise RegistryError(f"{e.key}: a PARTIAL label needs exact gate counts (gates: passed, total)")
         label = label.format(passed=e.gates[0], total=e.gates[1])
     return label
+
+
+def accuracy_cells(e: ModelEntry) -> tuple[str, str, str]:
+    """The README table's accuracy check v2 cells: port verdict, accurate rows, fast rows; "in progress" for every
+    entry whose results are not published."""
+    if e.accuracy is None:
+        return IN_PROGRESS, IN_PROGRESS, IN_PROGRESS
+    return e.accuracy.verdict, e.accuracy.cell("accurate"), e.accuracy.cell("fast")
 
 
 def lookup(reg: dict[str, ModelEntry], name: str) -> ModelEntry:

@@ -236,3 +236,66 @@ def test_a_partial_label_without_exact_counts_is_refused():
         public_label(e, "published")
     with pytest.raises(RegistryError, match="gates needs integers"):
         load_registry(entries=[_entry(gates={"passed": 5, "total": 3})])
+
+
+def _published(**acc):
+    a = {"verdict": "PASS", "scored": "2026-12-15", "results": registry.V2_RESULTS, "accurate": {"PASS": 3},
+         "fast": {"PASS": 2, "NOT-GATED": 1}}
+    a.update(acc)
+    return _entry(validation="published", accuracy=a)
+
+
+def test_a_published_v2_result_is_read_and_rolled_up():
+    e = load_registry(entries=[_published()])["m"]
+    assert e.accuracy.verdict == "PASS" and e.accuracy.cell("fast") == "2 PASS, 1 NOT-GATED"
+    assert registry.accuracy_cells(e) == ("PASS", "3 PASS", "2 PASS, 1 NOT-GATED")
+    assert registry.accuracy_cells(load_registry(entries=[_entry()])["m"]) == ("in progress",) * 3
+    assert public_label(e) == "Runs on p150a"   # the v1 label switch stays coming-soon
+
+
+@pytest.mark.parametrize("over, msg", [
+    ({"verdict": "PASS", "fast": {"PASS": 1, "FAIL": 1}}, "roll-up"),
+    ({"verdict": "NO-DATA", "accurate": {"NO-DATA": 2}}, "roll-up"),
+    ({"accurate": {"MAYBE": 1}}, "row counts"),
+    ({"accurate": {"PASS": 0}}, "row counts"),
+    ({"results": "eval/other.json"}, "results"),
+    ({"extra": 1}, "unknown fields"),
+])
+def test_a_v2_result_that_does_not_add_up_is_refused(over, msg):
+    with pytest.raises(RegistryError, match=msg):
+        load_registry(entries=[_published(**over)])
+
+
+def test_published_and_an_accuracy_result_go_together():
+    with pytest.raises(RegistryError, match="go together"):
+        load_registry(entries=[_entry(validation="published")])
+    with pytest.raises(RegistryError, match="go together"):
+        load_registry(entries=[_entry(accuracy={"verdict": "PASS"})])
+    with pytest.raises(RegistryError, match="published or absent"):
+        load_registry(entries=[_entry(validation="coming-soon")])
+
+
+def test_registry_accuracy_equals_each_port_results(ports_root):
+    """Every published entry's verdict, date and rows per profile are copied from the port's results.json."""
+    import json
+    from collections import Counter
+    published = [e for e in load_registry().values() if e.accuracy]
+    assert published, "no entry publishes accuracy check v2 results"
+    for e in published:
+        f = ports_root / e.port / e.accuracy.results
+        if not f.is_file():
+            pytest.skip(f"{f} not found")
+        res = json.loads(f.read_text())
+        assert res["port"] == e.port and e.accuracy.verdict == res["verdict"], e.key
+        assert e.accuracy.scored == res["scored"][:10], e.key
+        for p in registry.V2_PROFILES:
+            assert e.accuracy.counts.get(p, {}) == dict(Counter(r["verdict"] for r in res["rows"] if r["profile"] == p)), (e.key, p)
+
+
+def test_sync_accuracy_finds_the_registry_current(ports_root):
+    import subprocess
+    import sys
+    script = Path(__file__).resolve().parents[1] / "scripts" / "sync_accuracy.py"
+    out = subprocess.run([sys.executable, str(script), "--ports-root", str(ports_root), "--check"],
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stdout + out.stderr

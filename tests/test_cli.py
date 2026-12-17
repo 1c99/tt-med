@@ -2,6 +2,7 @@ import contextlib
 import ctypes
 import json
 import os
+import re
 from pathlib import Path
 
 import numpy as np
@@ -104,6 +105,10 @@ def _reg():
          "sample": "s.json"},
         {**base, "key": "llm", "import": "x:Y", "task": "llm", "adapter": "llm_chat", "domain": "general",
          "load": {"kind": "open", "backends": {"tt": None}}},
+        {**base, "key": "pub", "import": "x:Y", "task": "embed", "adapter": "embed_image", "sample": "s.png",
+         "validation": "published", "accuracy": {"verdict": "FAIL", "scored": "2026-12-15",
+                                                 "results": "packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json",
+                                                 "accurate": {"PASS": 9}, "fast": {"PASS": 7, "FAIL": 2}}},
         {**base, "key": "wip", "task": "segment", "status": "in-progress", "blocked_on": "no from_pretrained yet"},
         {**base, "key": "cellx", "task": "cell", "status": "in-progress", "blocked_on": "no card yet"},
     ])
@@ -358,13 +363,37 @@ def test_list_prints_every_model_with_status_and_no_host_path(run):
     rc, out, _ = run("list", "--json")
     rows = json.loads(out)
     assert rc == 0 and [r["model"] for r in rows] == [
-        "boxes", "vol", "xray", "emb", "tile", "tiledev", "vlm", "pol", "wm", "llm", "wip", "cellx"]
+        "boxes", "vol", "xray", "emb", "tile", "tiledev", "vlm", "pol", "wm", "llm", "pub", "wip", "cellx"]
     by = {r["model"]: r for r in rows}
     assert by["vlm"]["gated"] is True and by["llm"]["domain"] == "general"
     assert by["vol"]["status"] == "Runs on p150a" and by["emb"]["status"] == "Runs on p150a"
     assert by["vol"]["speed"] == "1.0 s per volume" and "coming soon" in by["vol"]["validation"]
     assert not any(k in r for r in rows for k in ("parity", "gaps", "headline"))
     assert all(r["port"] == "p" for r in rows)
+    assert [r["model"] for r in rows if "accuracy" in r] == ["pub"]
+
+
+def test_v2_accuracy_shows_only_for_published_entries(run):
+    """Release v0.2: the accuracy check v2 result shows on an entry with validation: published, in list --json, info,
+    the text list and the README table; every other entry reads "in progress" and keeps the coming-soon note."""
+    by = {r["model"]: r for r in json.loads(run("list", "--json")[1])}
+    assert by["pub"]["accuracy"] == {"check": "v2", "verdict": "FAIL", "scored": "2026-12-15",
+                                     "results": "p/packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json",
+                                     "accurate": {"PASS": 9}, "fast": {"PASS": 7, "FAIL": 2}}
+    assert "validation" not in by["pub"] and by["pub"]["status"] == "Runs on p150a"
+    assert "accuracy" not in by["emb"] and "coming soon" in by["emb"]["validation"]
+    info = json.loads(run("info", "--model", "pub")[1])
+    assert info["accuracy"]["verdict"] == "FAIL" and info["accuracy"]["fast"] == {"PASS": 7, "FAIL": 2}
+    assert "accuracy" not in json.loads(run("info", "--model", "emb")[1])
+    text = run("list")[1].splitlines()
+    assert "FAIL" in next(ln for ln in text if ln.startswith("pub "))
+    assert "in progress" in next(ln for ln in text if ln.startswith("emb "))
+    table = cli.markdown_table(_reg()).splitlines()
+    assert table[0] == ("| model | modality | task | status | accuracy check v2 | `accurate` rows | `fast` rows | "
+                        "speed on p150a |")
+    pub = next(ln for ln in table if "`pub`" in ln)
+    assert "| Runs on p150a | [FAIL](https://github.com/1c99/" in pub and "/blob/main/docs/ACCURACY.md) | 9 PASS | 7 PASS, 2 FAIL |" in pub
+    assert "| in progress | in progress | in progress |" in next(ln for ln in table if "`emb`" in ln)
 
 
 def test_list_shows_verdicts_and_gaps_only_once_validation_is_published(run, monkeypatch):
@@ -463,9 +492,19 @@ def test_list_table_on_the_shipped_registry(ports_root, capsys):
     assert "stand-in weights" in row["h-optimus-0"] and "Runs on p150a" in row["cellgemma"]
     assert "[gated]" in row["medgemma-2"] and "[general]" not in row["medgemma-2"]
     assert "[general]" in row["qwen4"] and "[non-commercial]" in row["flexray"]
-    assert not any(w in out for w in ("PASS", "PARTIAL", "GAP", "gate gaps", "implementation-parity.md"))
-    assert "in progress" not in out.split("\n\n", 1)[0]
-    assert "research use only" in out.lower() and "Accuracy validation results: coming" in out
+    # v1 labels never show; accuracy check v2 verdicts show only on the entries whose results are published.
+    assert not any(w in out for w in ("PARTIAL", "GAP", "gate gaps", "implementation-parity.md"))
+    reg = load_registry()
+    table = out.split("\n\n", 1)[0].splitlines()[1:]
+    for ln in table:
+        key = ln.split()[0]
+        verdict = re.search(r"\b(PASS|FAIL|NO-DATA|INCONCLUSIVE)\b", ln)
+        if reg[key].accuracy is None:
+            assert verdict is None and "in progress" in ln, ln
+        else:
+            assert verdict and verdict.group(1) == reg[key].accuracy.verdict, ln
+    assert {e.key for e in reg.values() if e.status == "in-progress"} == set()
+    assert "research use only" in out.lower() and "accuracy validation results: coming" in out
     assert "simulator only" not in out.lower()
 
 

@@ -1,7 +1,66 @@
-# tt-med: validation
+# How validation works
 
-**Accuracy validation in progress: the p150a outputs are being compared against fp32 reference outputs, using pass criteria fixed before measurement. Results will be published in v0.2.**
+Every port is checked with accuracy check v2: its output on the p150a is compared with the output of the same model
+in fp32 on a CPU, with the same weights, the same pre-processing and the same inputs.
 
-Release v0.1 ships the code, the fp32 CPU reference backend, the HTTP server and the speed measurements of the WAVEFIVE test PC.
-The accuracy gates, the reference outputs they are checked against and the results are not part of this release. They ship together in v0.2.
-Host tests that need those files are reported as skipped, with the missing path in the reason.
+## The bf16 envelope
+
+The p150a computes in lower precision than an fp32 CPU, so its answer always differs a little from the fp32 answer.
+To judge how much difference is normal, the same model also runs in bf16 on the same CPU.
+
+- `e_ref`: how far the bf16 CPU answer lands from the fp32 answer. This is the bf16 envelope: how much the answer
+  naturally moves at bf16 precision.
+- `d_device`: how far the p150a answer lands from the fp32 answer, measured the same way.
+- A row passes when `d_device` is at most 1.5 x `e_ref` plus a small floor; together that is the `bound`. The floor
+  depends on the kind of metric and keeps a row from asking for more precision than a bf16 number carries.
+
+The rule, the factor and the floors were registered before anything was measured
+([GATES_V2_PREREG.md](GATES_V2_PREREG.md)). The [addendum](GATES_V2_1_ADDENDUM.md) of 2026-12-16 adds two rules and
+discloses how the ports measured before it applied them; it changed no constant, and no result already measured was
+re-scored.
+
+Commit hashes in the addendum and in the ports' accuracy pages are from the development history, which is not
+public. Each port's `results.json` records the commit of its run, and its `build_info.json` records the sha256 of the
+`code/` folder a release ships.
+
+## Where the numbers come from
+
+- Every fp32 and bf16 reference was recomputed from scratch on the CPU of the WAVEFIVE test PC (AMD Ryzen 7 9700X),
+  and every device row ran on its p150a. The evidence folders are named `cleanroom-v2` for this reason.
+- Each port ships `packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json` (every row with
+  `d_device`, `e_ref`, the bound and the verdict), the logs of the run and `eval/v2/reference_manifest.v2.json`
+  (the sha256 of every reference; the reference tensors themselves are not shipped).
+- Each port's `docs/ACCURACY.md` and README are rendered from that `results.json`, and a check re-reads it before
+  release.
+
+## Verdicts
+
+- **PASS** / **FAIL**: inside or outside the bound. A FAIL stays a FAIL.
+- **NO-DATA**: the bf16 CPU reference cannot be computed, so there is no envelope. The p150a output is still
+  compared with fp32, and that value is shown.
+- **NOT-GATED**: the metric does not compare with fp32 (for example a batch run against a single run). It is
+  reported, not gated.
+- **INCONCLUSIVE**: a reference is missing or does not match its manifest.
+- A port is FAIL if any row fails, else INCONCLUSIVE if any row is inconclusive, else PASS if any row passes, else
+  NO-DATA.
+
+## Profiles
+
+Each port runs two precision profiles, `accurate` and `fast`, and both are reported. Several ports store `fast`
+weights in bfp8, which is less precise than bf16 by design, so a `fast` row can fall outside the bf16 envelope. Such
+a row keeps its FAIL, and its agreement with fp32 is shown next to it. No separate envelope is made for `fast`.
+
+Not every FAIL is a `fast` miss: H-optimus-0 (stand-in weights) also misses 2 rows in `accurate`, which uses bf16
+weights. The cause is not established.
+
+## What this does not measure
+
+- **Agreement, not accuracy.** These checks measure agreement with fp32, not clinical accuracy against ground
+  truth. Several evaluation sets may be in the models' training data.
+- **Stand-in weights.** H-optimus-0 ran stand-in weights of the same architecture, because its weights are gated.
+  Its result says nothing about the real H-optimus-0 weights.
+
+## Results
+
+The README model table gives each port's verdict and its rows per profile. Ports whose accuracy check v2 is still
+running read "in progress". Every row with its numbers is in the port's `docs/ACCURACY.md`.

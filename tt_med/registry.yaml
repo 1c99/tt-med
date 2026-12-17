@@ -1,10 +1,9 @@
 # One entry per model checkpoint. tt-med holds no model code: each entry points at a port directory under the
 # ports root, the class tt-med imports from it, a task and an adapter (tt_med/adapters.py) for its call shape.
 #
-# status is what ran on one Blackhole p150a in the WAVEFIVE test PC (AMD Ryzen 7 9700X, ASRock B850M, 64 GB DDR5,
-# p150a at PCIe Gen5 x16, Ubuntu 24.04.5; tt-metal v0.81.0-rc1 18b718f8, worker dispatch, 11 x 10 grid), on
-# 2026-12-10 to 2026-12-12:
-#   runs-on-p150            ran on the card; accuracy validation in progress (results in v0.2)
+# status is what ran on one Blackhole p150a in the WAVEFIVE test PC (AMD Ryzen 7 9700X, 64 GB DDR5, p150a at PCIe
+# Gen5 x16, Ubuntu 24.04.5; tt-metal v0.81.0-rc1 18b718f8, worker dispatch, 11 x 10 grid):
+#   runs-on-p150            ran on the card
 #   stand-in-weights        ran on the card with another model's weights of the same architecture
 #   in-progress             the port is still being built; listed, not runnable in tt-med
 # An entry with no adapter is listed but not runnable in tt-med, whatever its status; blocked_on says why.
@@ -14,8 +13,9 @@
 # backend (null: send no backend keyword), environment variables set before the port loads, and (device) the port's
 # p150 opener for a constructor that takes an open device; tt-med opens it for the tt backend, with --device-id.
 # tt-med sends only the keywords the user set; one the constructor cannot take is refused before anything loads.
-# validation: whether accuracy validation results are public yet (coming-soon | published); release v0.1 ships
-# coming-soon, and every public status label reads "Runs on p150a".
+# validation (top level) stays coming-soon. An entry with validation: published shows its accuracy check v2 result
+# (accuracy: the port verdict and the row counts per profile, copied from the port's cleanroom-v2/results.json by
+# scripts/sync_accuracy.py, which a test checks); every other entry reads "in progress".
 # speed: the short speed cell of the README model table, every number read from the port's WAVEFIVE evidence.
 validation: coming-soon
 models:
@@ -33,8 +33,15 @@ models:
     sample: "code/tt_medsam/samples/spleen_10_z026.png"
     sample_licence: "CC-BY-SA 4.0 (Medical Segmentation Decathlon Task09_Spleen)"
     status: runs-on-p150
-    speed: "169.6 ms per slice and box (fast)"
+    speed: "169.6 ms per slice and box (fast; some fast rows miss the accuracy check)"
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    validation: published
+    accuracy:
+      verdict: FAIL
+      scored: "2026-12-15"
+      results: packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json
+      accurate: {PASS: 11}
+      fast: {PASS: 8, FAIL: 3}
   - key: totalseg
     aliases: [totalsegmentator]
     port: totalsegmentator-p150
@@ -49,6 +56,13 @@ models:
     status: runs-on-p150
     speed: "977.7 ms fast, 983.1 ms accurate per served sample CT"
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    validation: published
+    accuracy:
+      verdict: PASS
+      scored: "2026-12-15"
+      results: packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json
+      accurate: {PASS: 18, NO-DATA: 2}
+      fast: {PASS: 18, NO-DATA: 2}
     options:
       variants_file: "code/tt_totalseg/variants/registry.json"
   - key: flexray
@@ -65,6 +79,13 @@ models:
     status: runs-on-p150
     speed: "153.8 ms fast, 164.6 ms accurate per image"
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    validation: published
+    accuracy:
+      verdict: PASS
+      scored: "2026-12-15"
+      results: packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json
+      accurate: {PASS: 4}
+      fast: {PASS: 4}
   - key: nnunet-resenc
     aliases: [nnunet]
     port: nnunet-resenc-p150
@@ -79,6 +100,13 @@ models:
     status: runs-on-p150
     speed: "21.6 s per spleen CT (accurate)"
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    validation: published
+    accuracy:
+      verdict: NO-DATA
+      scored: "2026-12-16"
+      results: packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json
+      accurate: {NO-DATA: 14}
+      fast: {NO-DATA: 14}
     options:
       variants_file: "code/tt_nnunet_resenc/variants.json"
   - key: rad-dino
@@ -93,8 +121,15 @@ models:
     sample: "code/tt_rad_dino/samples/cxr_normal.jpeg"
     sample_licence: "CC BY 4.0 (Kermany pediatric chest X-ray)"
     status: runs-on-p150
-    speed: "13.1 ms per image (trace replay, fast)"
+    speed: "13.1 ms per image (trace replay, fast; some fast rows miss the accuracy check)"
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    validation: published
+    accuracy:
+      verdict: FAIL
+      scored: "2026-12-15"
+      results: packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json
+      accurate: {PASS: 9}
+      fast: {PASS: 7, FAIL: 2}
   - key: h-optimus-0
     aliases: [hoptimus, h-optimus]
     port: h-optimus-0-p150
@@ -114,6 +149,13 @@ models:
     status: stand-in-weights
     speed: "109.5 tiles/s fast, 89.9 accurate (batch 64)"
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    validation: published
+    accuracy:
+      verdict: FAIL
+      scored: "2026-12-15"
+      results: packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json
+      accurate: {PASS: 4, FAIL: 2, NOT-GATED: 3}
+      fast: {PASS: 3, FAIL: 3, NOT-GATED: 3}
   - key: midnight
     port: midnight-p150
     import: "tt_midnight.api:Midnight"
@@ -131,6 +173,13 @@ models:
     status: runs-on-p150
     speed: "101.7 tiles/s fast, 85.1 accurate (batch 64)"
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    validation: published
+    accuracy:
+      verdict: PASS
+      scored: "2026-12-15"
+      results: packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json
+      accurate: {PASS: 9, NOT-GATED: 3}
+      fast: {PASS: 9, NOT-GATED: 3}
   - key: medgemma
     aliases: [medgemma-4b, medgemma-4b-it]
     port: medgemma-4b-p150
@@ -194,6 +243,13 @@ models:
     status: runs-on-p150
     speed: "65.5 ms fast, 68.8 accurate per action chunk (trace replay)"
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    validation: published
+    accuracy:
+      verdict: PASS
+      scored: "2026-12-15"
+      results: packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json
+      accurate: {PASS: 12}
+      fast: {PASS: 12}
   - key: cosmos-h-dreams
     aliases: [cosmos]
     port: cosmos-h-dreams-p150
@@ -208,6 +264,13 @@ models:
     status: runs-on-p150
     speed: "8.3 frames/s fast, 8.0 accurate"
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    validation: published
+    accuracy:
+      verdict: PASS
+      scored: "2026-12-17"
+      results: packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json
+      accurate: {PASS: 6}
+      fast: {PASS: 6}
   - key: qwen4
     aliases: [qwen4-35b-a3b]
     port: qwen4-35b-a3b-p150

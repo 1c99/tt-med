@@ -6,6 +6,29 @@ All notable changes to tt-med are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-17
+
+### Added
+
+- Accuracy check v2 results for 9 ports (FleXray, H-optimus-0 with stand-in weights, MedSAM, Midnight, nnU-Net
+  ResEnc, RAD-DINO, TotalSegmentator, GR00T-H, Cosmos-H-Dreams): the README model table gains the port verdict and the
+  rows per profile; MedGemma, MedGemma 1.5, MedGemma 2, Qwen4 and CellGemma stay "in progress".
+- Registry fields `validation: published` and `accuracy` per entry, filled from each port's `results.json` by
+  `scripts/sync_accuracy.py`; a test keeps them equal. `tt-med list` shows the verdict and `tt-med info` the rows per
+  profile, only for those entries.
+- `tt-med ci-device`: runs every port's device suite from its `packaging/ci/suite.yaml` against the pinned tt-metal
+  `18b718f8`, writes junit and a summary, and fails on any failure the port's card does not list.
+- `tt-med bench`: the card's warm speed rows per port against a committed baseline (`packaging/ci/bench_baseline.json`),
+  with a 15% regression threshold, AICLK and host load recorded per run, and an A/A noise floor.
+- `docs/CI.md`: both commands, the manifest format, and a cron or systemd-timer schedule for a local device host.
+- `docs/GATES_V2_PREREG.md` and `docs/GATES_V2_1_ADDENDUM.md`: the accuracy check v2 rule, registered before any v2
+  measurement.
+
+### Changed
+
+- `docs/VALIDATION.md` and the README's Validation section describe accuracy check v2 in plain words. The v1 frozen
+  gates are not part of the public release.
+
 ## [0.4.0] - 2026-12-15
 
 ### Added

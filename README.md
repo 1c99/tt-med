@@ -23,28 +23,30 @@ Run medical AI models on a Tenstorrent Blackhole p150a from one command line.
 
 ## Models
 
-| model | modality | task | status | speed on p150a |
-| --- | --- | --- | --- | --- |
-| [`medsam`](https://github.com/1c99/medsam-p150) | CT / MR / X-ray 2D slice, box prompt | segment | Runs on p150a | 169.6 ms per slice and box (fast) |
-| [`totalseg`](https://github.com/1c99/totalsegmentator-p150) | CT / MR 3D volume (NIfTI), 117 classes in total/default | segment | Runs on p150a | 977.7 ms fast, 983.1 ms accurate per served sample CT |
-| [`flexray`](https://github.com/1c99/flexray-p150) | chest / hand X-ray 2D image -> anatomy masks (256 x 256 canvas) | segment | Runs on p150a | 153.8 ms fast, 164.6 ms accurate per image |
-| [`nnunet-resenc`](https://github.com/1c99/nnunet-resenc-p150) | 3D NIfTI, one file per channel (msd-spleen CT, spider MR, isles2022 MR) | segment | Runs on p150a | 21.6 s per spleen CT (accurate) |
-| [`rad-dino`](https://github.com/1c99/rad-dino-p150) | chest X-ray 2D image -> embedding | embed | Runs on p150a | 13.1 ms per image (trace replay, fast) |
-| [`h-optimus-0`](https://github.com/1c99/h-optimus-0-p150) | H&E pathology tile 224 x 224 -> embedding | embed | Runs on p150a (stand-in weights) | 109.5 tiles/s fast, 89.9 accurate (batch 64) |
-| [`midnight`](https://github.com/1c99/midnight-p150) | H&E pathology tile 224 x 224 -> 3072-value embedding | embed | Runs on p150a | 101.7 tiles/s fast, 85.1 accurate (batch 64) |
-| [`medgemma`](https://github.com/1c99/medgemma-4b-p150) | 2D medical image + text prompt -> text | describe | Runs on p150a | decode 20.0 ms/token fast, 29.8 accurate |
-| [`medgemma-1.5-4b`](https://github.com/1c99/medgemma-4b-p150) | 2D medical image + text prompt -> text | describe | Runs on p150a | decode 19.9 ms/token fast, 29.6 accurate |
-| [`medgemma-2`](https://github.com/1c99/medgemma-2-p150) | 2D medical image + text prompt -> text | describe | Runs on p150a | decode 43.3 tok/s fast, 42.0 accurate |
-| [`gr00t-h`](https://github.com/1c99/gr00t-h-p150) | surgical robot camera frame + state + instruction -> 50-step action chunk (ucb_dvrk) | policy | Runs on p150a | 65.5 ms fast, 68.8 accurate per action chunk (trace replay) |
-| [`cosmos-h-dreams`](https://github.com/1c99/cosmos-h-dreams-p150) | surgical start frame (512 x 288) + robot actions -> generated video frames | worldmodel | Runs on p150a | 8.3 frames/s fast, 8.0 accurate |
-| [`qwen4`](https://github.com/1c99/qwen4-35b-a3b-p150) | text chat -> text (general LLM, not medical; text decoder only, context 2048) | llm | Runs on p150a | decode 10.8 tok/s; first token 472.9 ms (16-token prompt) |
-| [`cellgemma`](https://github.com/1c99/cellgemma-p150) | single cell + perturbation -> ranked genes and predicted expression | cell | Runs on p150a | decode 43.9 ms/token fast, 48.4 accurate |
+| model | modality | task | status | accuracy check v2 | `accurate` rows | `fast` rows | speed on p150a |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [`medsam`](https://github.com/1c99/medsam-p150) | CT / MR / X-ray 2D slice, box prompt | segment | Runs on p150a | [FAIL](https://github.com/1c99/medsam-p150/blob/main/docs/ACCURACY.md) | 11 PASS | 8 PASS, 3 FAIL | 169.6 ms per slice and box (fast; some fast rows miss the accuracy check) |
+| [`totalseg`](https://github.com/1c99/totalsegmentator-p150) | CT / MR 3D volume (NIfTI), 117 classes in total/default | segment | Runs on p150a | [PASS](https://github.com/1c99/totalsegmentator-p150/blob/main/docs/ACCURACY.md) | 18 PASS, 2 NO-DATA | 18 PASS, 2 NO-DATA | 977.7 ms fast, 983.1 ms accurate per served sample CT |
+| [`flexray`](https://github.com/1c99/flexray-p150) | chest / hand X-ray 2D image -> anatomy masks (256 x 256 canvas) | segment | Runs on p150a | [PASS](https://github.com/1c99/flexray-p150/blob/main/docs/ACCURACY.md) | 4 PASS | 4 PASS | 153.8 ms fast, 164.6 ms accurate per image |
+| [`nnunet-resenc`](https://github.com/1c99/nnunet-resenc-p150) | 3D NIfTI, one file per channel (msd-spleen CT, spider MR, isles2022 MR) | segment | Runs on p150a | [NO-DATA](https://github.com/1c99/nnunet-resenc-p150/blob/main/docs/ACCURACY.md) | 14 NO-DATA | 14 NO-DATA | 21.6 s per spleen CT (accurate) |
+| [`rad-dino`](https://github.com/1c99/rad-dino-p150) | chest X-ray 2D image -> embedding | embed | Runs on p150a | [FAIL](https://github.com/1c99/rad-dino-p150/blob/main/docs/ACCURACY.md) | 9 PASS | 7 PASS, 2 FAIL | 13.1 ms per image (trace replay, fast; some fast rows miss the accuracy check) |
+| [`h-optimus-0`](https://github.com/1c99/h-optimus-0-p150) | H&E pathology tile 224 x 224 -> embedding | embed | Runs on p150a (stand-in weights) | [FAIL](https://github.com/1c99/h-optimus-0-p150/blob/main/docs/ACCURACY.md) | 4 PASS, 2 FAIL, 3 NOT-GATED | 3 PASS, 3 FAIL, 3 NOT-GATED | 109.5 tiles/s fast, 89.9 accurate (batch 64) |
+| [`midnight`](https://github.com/1c99/midnight-p150) | H&E pathology tile 224 x 224 -> 3072-value embedding | embed | Runs on p150a | [PASS](https://github.com/1c99/midnight-p150/blob/main/docs/ACCURACY.md) | 9 PASS, 3 NOT-GATED | 9 PASS, 3 NOT-GATED | 101.7 tiles/s fast, 85.1 accurate (batch 64) |
+| [`medgemma`](https://github.com/1c99/medgemma-4b-p150) | 2D medical image + text prompt -> text | describe | Runs on p150a | in progress | in progress | in progress | decode 20.0 ms/token fast, 29.8 accurate |
+| [`medgemma-1.5-4b`](https://github.com/1c99/medgemma-4b-p150) | 2D medical image + text prompt -> text | describe | Runs on p150a | in progress | in progress | in progress | decode 19.9 ms/token fast, 29.6 accurate |
+| [`medgemma-2`](https://github.com/1c99/medgemma-2-p150) | 2D medical image + text prompt -> text | describe | Runs on p150a | in progress | in progress | in progress | decode 43.3 tok/s fast, 42.0 accurate |
+| [`gr00t-h`](https://github.com/1c99/gr00t-h-p150) | surgical robot camera frame + state + instruction -> 50-step action chunk (ucb_dvrk) | policy | Runs on p150a | [PASS](https://github.com/1c99/gr00t-h-p150/blob/main/docs/ACCURACY.md) | 12 PASS | 12 PASS | 65.5 ms fast, 68.8 accurate per action chunk (trace replay) |
+| [`cosmos-h-dreams`](https://github.com/1c99/cosmos-h-dreams-p150) | surgical start frame (512 x 288) + robot actions -> generated video frames | worldmodel | Runs on p150a | [PASS](https://github.com/1c99/cosmos-h-dreams-p150/blob/main/docs/ACCURACY.md) | 6 PASS | 6 PASS | 8.3 frames/s fast, 8.0 accurate |
+| [`qwen4`](https://github.com/1c99/qwen4-35b-a3b-p150) | text chat -> text (general LLM, not medical; text decoder only, context 2048) | llm | Runs on p150a | in progress | in progress | in progress | decode 10.8 tok/s; first token 472.9 ms (16-token prompt) |
+| [`cellgemma`](https://github.com/1c99/cellgemma-p150) | single cell + perturbation -> ranked genes and predicted expression | cell | Runs on p150a | in progress | in progress | in progress | decode 43.9 ms/token fast, 48.4 accurate |
 
 Measured on one p150a in the WAVEFIVE test PC (AMD Ryzen 7 9700X, 64 GB DDR5, PCIe Gen5 x16, Ubuntu 24.04.5,
-tt-metal v0.81.0-rc1 `18b718f8`), 2026-12-10 to 2026-12-12, batch 1 unless stated. `fast` and `accurate` are the
-two precision profiles of each port. Each port keeps the logs behind its numbers in
+tt-metal v0.81.0-rc1 `18b718f8`), batch 1 unless stated. Speed: 2026-12-10 to 2026-12-12. Accuracy check v2:
+2026-12-15 to 2026-12-17. `fast` and `accurate` are the two precision profiles of each port. Each port keeps the logs behind its numbers in
 `packaging/evidence/p150/wavefive-r7-9700x/`. H-optimus-0 ran stand-in
-weights of the same architecture, because its weights are gated.
+weights of the same architecture, because its weights are gated. The accuracy check v2 columns give each port's
+verdict, linked to its page with every row, and its rows per profile ([Validation](#validation)); "in progress" means
+its results are not published yet.
 
 ## Quickstart
 
@@ -79,7 +81,30 @@ under each one that is not PASS. It exits 1 on any FAIL. `--json` prints one row
 
 ## Validation
 
-**Accuracy validation in progress: the p150a outputs are being compared against fp32 reference outputs, using pass criteria fixed before measurement. Results will be published in v0.2.**
+Accuracy check v2 asks one question: does the p150a give the same answer as the same model on a CPU? It does not
+measure how often a model is right on real cases (clinical or task accuracy).
+
+Accuracy check v2 compares each p150a output with the fp32 output of the same model on a CPU. The same model also
+runs in bf16 on the CPU. How far that bf16 answer lands from the fp32 answer (`e_ref`) is the bf16 envelope: how much
+the answer naturally moves at bf16 precision. A row passes when the p150a's distance from fp32 is at most 1.5 x
+`e_ref` plus a small floor. The rule, the factor and the floors were fixed before anything was measured
+([pre-registration](docs/GATES_V2_PREREG.md)). An [addendum](docs/GATES_V2_1_ADDENDUM.md) of 2026-12-16 added two
+rules. It changed no constant and re-scored no result, and it discloses two ports measured before it. Every
+reference was recomputed on the WAVEFIVE test PC.
+
+- A port is FAIL if any of its rows fails, and every row is published as measured.
+- Several ports store `fast` weights in bfp8, which is less precise than bf16 by design. Their `fast` misses are
+  shown with their agreement with fp32. RAD-DINO and MedSAM default to `fast` in Python, so their speed rows are
+  `fast` numbers.
+- H-optimus-0 (stand-in weights) also misses 2 rows in `accurate`, which uses bf16 weights. The cause is not
+  established.
+- NO-DATA: the bf16 CPU reference cannot run, because torch has no bf16 3D average pooling on the CPU (nnU-Net
+  ResEnc, and one TotalSegmentator variant).
+- NOT-GATED: a batch run compared with a single run, not with fp32. Reported, not gated.
+- H-optimus-0 ran stand-in weights; its result says nothing about the real H-optimus-0 weights.
+
+[docs/VALIDATION.md](docs/VALIDATION.md) explains the method. Each port's `docs/ACCURACY.md` lists every row with its
+numbers and links its evidence.
 
 ## Limitations
 
@@ -107,7 +132,7 @@ Cite the upstream model you use; each port's README gives its reference. To cite
   author  = {1c99},
   title   = {tt-med: medical AI models on Tenstorrent Blackhole p150a},
   year    = {2026},
-  version = {0.4.0},
+  version = {0.5.0},
   url     = {https://github.com/1c99/tt-med}
 }
 ```

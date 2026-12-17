@@ -9,6 +9,8 @@ tt-med list                                            # every model, its task, 
 tt-med list --markdown                                 # the README model table
 tt-med info     --model gr00t-h                        # evidence path, speed, licence, what blocks it
 tt-med preflight                                       # is this host ready for the tt backend?
+tt-med ci-device                                       # every port's device suite (p150a host; docs/CI.md)
+tt-med bench                                           # every port's card speed rows against its baseline
 tt-med segment  --model medsam   --input sample        # the port's shipped sample
 tt-med segment  --model totalseg --input ct.nii.gz --variant total/fast --seg-out seg.nii.gz
 tt-med embed    --model midnight --input tile_224.png

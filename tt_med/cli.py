@@ -8,16 +8,21 @@ import inspect
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 from tt_med import __version__
+from tt_med import bench as bench_mod
+from tt_med import ci_device
 from tt_med.adapters import (ADAPTERS, FLAGS, TASKS, Request, RequestError, prepare, task_flags, task_needs_input,
                              task_required)
 from tt_med.cards import read_port
 from tt_med.ports import load_attr, load_class, port_dir, ports_root
 from tt_med.preflight import Host, as_rows, exit_code, format_text, preflight
-from tt_med.registry import (BACKENDS, ModelEntry, RegistryError, load_registry, lookup, public_label,
-                             validation_state)
+from tt_med.registry import (BACKENDS, ModelEntry, RegistryError, accuracy_cells, load_registry, lookup,
+                             public_label, validation_state)
+from tt_med.runner import DEFAULT_LOCK, DEFAULT_RAM_LOCK
+from tt_med.suite import SuiteError, suites
 
 NOTICE = ("Research use only. Not a medical device, not for diagnosis or any clinical decision. "
           "Unofficial; not affiliated with Tenstorrent. Device evidence per model: 'tt-med info --model <name>' "
@@ -38,6 +43,23 @@ def _parser() -> argparse.ArgumentParser:
     fmt.add_argument("--markdown", action="store_true", help="the README model table")
     pre = sub.add_parser("preflight", help="check driver, firmware, card, hugepages, tt-metal and Python")
     pre.add_argument("--json", action="store_true", help="one JSON row per check")
+    ci = sub.add_parser("ci-device", help="every port's device suite on the pinned tt-metal: junit and a summary")
+    bn = sub.add_parser("bench", help="every port's card speed rows against its committed baseline")
+    for p in (ci, bn):
+        p.add_argument("--ports", nargs="+", help="port directories (default: every port with packaging/ci/suite.yaml)")
+        p.add_argument("--out", help="output directory (default: ./tt-med-<command>-<UTC time>)")
+        p.add_argument("--lock", default=DEFAULT_LOCK, help=f"card lock file held per step (default {DEFAULT_LOCK})")
+        p.add_argument("--ram-lock", default=DEFAULT_RAM_LOCK,
+                       help=f"host RAM lock held as well by steps marked ram: true (default {DEFAULT_RAM_LOCK})")
+        p.add_argument("--no-lock", action="store_true", help="take neither lock")
+        p.add_argument("--host-label", default=os.environ.get("TT_MED_HOST_LABEL", "host"),
+                       help="written in place of this host's name in every output")
+        p.add_argument("--list", action="store_true", help="print what would run, run nothing")
+    bn.add_argument("--repeat", type=int, default=1, help="runs per command; 2 or more is an A/A noise run")
+    bn.add_argument("--record-floor", action="store_true", help="with --repeat >= 2: store the A/A spread in the "
+                    "baseline files")
+    bn.add_argument("--seed-baselines", action="store_true", help="write each baseline file from the committed "
+                    "evidence its manifest cites, run nothing")
     inf = sub.add_parser("info", help="one model's row as JSON: evidence, speed, what blocks it")
     inf.add_argument("--model", required=True)
 
@@ -77,17 +99,29 @@ def _row(e: ModelEntry, state: str) -> dict:
            "backends": sorted(e.load.backends), "checker": info.checker, "weights": info.weights, "port": e.port}
     if state == "published":
         row |= {"parity": e.parity, "headline": e.headline, "gaps": list(e.gaps)}
-    else:
+    elif e.accuracy is None:
         row["validation"] = "Accuracy validation results: coming soon."
+    if e.accuracy is not None:   # accuracy check v2, published per entry
+        a = e.accuracy
+        row["accuracy"] = {"check": "v2", "verdict": a.verdict, "scored": a.scored,
+                           "results": f"{e.port}/{a.results}", **{p: dict(c) for p, c in a.counts.items()}}
     return row
 
 
 def markdown_table(reg: dict[str, ModelEntry]) -> str:
-    """The README model table. Status is the public label (registry.public_label); speed is copied from the card."""
-    lines = ["| model | modality | task | status | speed on p150a |", "| --- | --- | --- | --- | --- |"]
+    """The README model table. Status is the public label (registry.public_label); the accuracy check v2 cells are
+    the port verdict and the row counts per profile of the entries whose results are published, "in progress"
+    otherwise (registry.accuracy_cells), the verdict linked to the port's docs/ACCURACY.md; speed is copied from the
+    card."""
+    lines = ["| model | modality | task | status | accuracy check v2 | `accurate` rows | `fast` rows | speed on p150a |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for e in reg.values():
         name = f"[`{e.key}`](https://github.com/1c99/{e.port})"
-        lines.append(f"| {name} | {e.modality} | {e.task} | {public_label(e)} | {e.speed or 'not measured'} |")
+        verdict, accurate, fast = accuracy_cells(e)
+        if e.accuracy is not None:   # the verdict links to the port's page with every row
+            verdict = f"[{verdict}](https://github.com/1c99/{e.port}/blob/main/docs/ACCURACY.md)"
+        lines.append(f"| {name} | {e.modality} | {e.task} | {public_label(e)} | {verdict} | {accurate} | {fast} | "
+                     f"{e.speed or 'not measured'} |")
     return "\n".join(lines)
 
 
@@ -100,8 +134,10 @@ def _list(reg: dict[str, ModelEntry], as_json: bool, as_markdown: bool = False) 
     if as_json:
         print(json.dumps(rows, indent=1))
         return 0
-    cols = ("model", "task", "status", *(("parity",) if state == "published" else ()), "profiles", "licence")
+    cols = ("model", "task", "status", *(("parity",) if state == "published" else ()), "accuracy v2", "profiles",
+            "licence")
     cells = [[r["model"], r["task"], r["status"], *((r["parity"],) if state == "published" else ()),
+              accuracy_cells(reg[r["model"]])[0],
               ",".join(f"{p}*" if p == r["default_profile"] else p for p in r["profiles"]),
               r["licence"] + _tags(reg[r["model"]])] for r in rows]
     widths = [max(len(c), *(len(row[i]) for row in cells)) for i, c in enumerate(cols)]
@@ -114,8 +150,10 @@ def _list(reg: dict[str, ModelEntry], as_json: bool, as_markdown: bool = False) 
               "'tt-med info --model <name>' gives the evidence path, the key numbers and the gaps.")
     else:
         print("\n* default profile. status: what ran on one Blackhole p150a (stand-in weights: same architecture, not\n"
-              "the model's weights; in progress: listed, not runnable in tt-med). Accuracy validation results: coming\n"
-              "soon. 'tt-med info --model <name>' gives the evidence path and the speed.")
+              "the model's weights; in progress: listed, not runnable in tt-med). accuracy v2: the port verdict of\n"
+              "accuracy check v2 where its results are published (docs/VALIDATION.md); for the other models,\n"
+              "accuracy validation results: coming soon. 'tt-med info --model <name>' gives the evidence path, the\n"
+              "speed and the accuracy rows per profile.")
     print(NOTICE)
     return 0
 
@@ -236,11 +274,47 @@ def _preflight(host: Host | None, as_json: bool) -> int:
     return exit_code(results)
 
 
+def _device_ci(args, root: Path | None = None) -> int:
+    """ci-device and bench: 0 when every port passes, 1 on any failure, 2 when the run is refused or misconfigured."""
+    try:
+        found = suites(root or ports_root(), args.ports)
+    except SuiteError as e:
+        print(f"tt-med: error: {e}", file=sys.stderr)
+        return 2
+    mod = ci_device if args.command == "ci-device" else bench_mod
+    if args.list:
+        print(mod.plan(found))
+        return 0
+    if args.command == "bench" and args.seed_baselines:
+        for path in bench_mod.seed_baselines(found, args.host_label):
+            print(f"wrote {path}")
+        return 0
+    if args.command == "bench" and args.record_floor and args.repeat < 2:
+        print("tt-med: error: --record-floor needs --repeat 2 or more", file=sys.stderr)
+        return 2
+    out = Path(args.out or f"tt-med-{args.command}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}")
+    lock, ram_lock = (None, None) if args.no_lock else (args.lock, args.ram_lock)
+    if args.command == "ci-device":
+        summary = ci_device.run_ci(found, out, lock, args.host_label, ram_lock=ram_lock)
+    else:
+        summary = bench_mod.run_bench(found, out, lock, args.host_label, repeat=args.repeat, ram_lock=ram_lock)
+        if args.record_floor and "refused" not in summary:
+            for path in bench_mod.record_floor(found, summary):
+                print(f"wrote {path}", file=sys.stderr)
+    print((out / "summary.md").read_text())
+    print(f"wrote {out}/summary.json", file=sys.stderr)
+    if "refused" in summary:
+        return 2
+    return 0 if summary["verdict"] == "PASS" else 1
+
+
 def main(argv: list[str] | None = None, *, registry: dict | None = None, loader=load_class,
          host: Host | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.command == "preflight":
         return _preflight(host, args.json)
+    if args.command in ("ci-device", "bench"):
+        return _device_ci(args)
     try:
         reg = registry if registry is not None else load_registry()
         if args.command == "list":
