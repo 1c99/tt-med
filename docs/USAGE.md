@@ -40,8 +40,8 @@ before anything loads.
 | `llm` | none | `--prompt` (required), `--system`, `--max-new-tokens` | text, token counts |
 
 `--input sample` runs the shipped sample of the port. The `policy` and `worldmodel` samples are in exactly these
-request formats. A model without a tt-med adapter (today `cellgemma`) is listed but not run; `tt-med info` says
-why.
+request formats. A model without a tt-med adapter (today `cellgemma` and `fast-foundationstereo`) is listed but not
+run; `tt-med info` says why.
 
 ## Where tt-med finds the ports
 

@@ -34,6 +34,9 @@ NEEDS_EVIDENCE = ("runs-on-p150", "runs-on-p150-with-gaps", "stand-in-weights")
 V2_VERDICTS = ("PASS", "FAIL", "INCONCLUSIVE", "NO-DATA", "NOT-GATED")
 V2_PROFILES = ("accurate", "fast")
 V2_RESULTS = "packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json"
+# A port whose own runner writes another schema to results.json also ships the same rows, not re-scored, in tt-med's
+# schema here; tt-med reads it when the port has it.
+V2_RESULTS_TT_MED = "packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.tt-med.json"
 IN_PROGRESS = "in progress"
 DOMAINS = ("medical", "general")
 LOAD_KINDS = ("from_pretrained", "init", "open")
@@ -58,6 +61,11 @@ class Accuracy:
     def cell(self, profile: str) -> str:
         c = self.counts.get(profile) or {}
         return ", ".join(f"{c[v]} {v}" for v in V2_VERDICTS if c.get(v)) or "no rows"
+
+
+def v2_results(port: Path) -> str:
+    """The results file of a port inside its directory: the tt-med-schema copy when the port ships one."""
+    return V2_RESULTS_TT_MED if (port / V2_RESULTS_TT_MED).is_file() else V2_RESULTS
 
 
 def port_verdict(counts: dict) -> str:
@@ -96,8 +104,8 @@ def _accuracy(raw: dict, where: str) -> Accuracy | None:
     if acc.get("verdict") not in V2_VERDICTS[:4] or acc["verdict"] != port_verdict(counts):
         raise RegistryError(f"{where}: accuracy verdict {acc.get('verdict')!r} is not the roll-up of its rows "
                             f"({port_verdict(counts)})")
-    if not str(acc.get("scored") or "").strip() or acc.get("results") != V2_RESULTS:
-        raise RegistryError(f"{where}: accuracy needs scored and results: {V2_RESULTS}")
+    if not str(acc.get("scored") or "").strip() or acc.get("results") not in (V2_RESULTS, V2_RESULTS_TT_MED):
+        raise RegistryError(f"{where}: accuracy needs scored and results: {V2_RESULTS} or {V2_RESULTS_TT_MED}")
     if raw["status"] not in NEEDS_EVIDENCE:
         raise RegistryError(f"{where}: an accuracy result needs a status that ran on the card")
     return Accuracy(verdict=acc["verdict"], scored=str(acc["scored"]), results=acc["results"], counts=counts,

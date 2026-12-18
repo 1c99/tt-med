@@ -492,6 +492,7 @@ def test_list_table_on_the_shipped_registry(ports_root, capsys):
     assert "stand-in weights" in row["h-optimus-0"] and "Runs on p150a" in row["cellgemma"]
     assert "[gated]" in row["medgemma-2"] and "[general]" not in row["medgemma-2"]
     assert "[general]" in row["qwen4"] and "[non-commercial]" in row["flexray"]
+    assert "[general]" in next(ln for ln in lines if ln.startswith("fast-foundationstereo "))
     # v1 labels never show; accuracy check v2 verdicts show only on the entries whose results are published.
     assert not any(w in out for w in ("PARTIAL", "GAP", "gate gaps", "implementation-parity.md"))
     reg = load_registry()
@@ -514,11 +515,12 @@ def test_list_json_carries_the_card_licence_id(ports_root, capsys):
     assert rows["rad-dino"]["card_licence_id"] == "mit" and rows["medsam"]["card_licence_id"] == "apache-2.0"
 
 
-def test_shipped_registry_refuses_cellgemma_which_has_no_adapter(ports_root, capsys):
+@pytest.mark.parametrize("task, model", [("cell", "cellgemma"), ("stereo", "fast-foundationstereo")])
+def test_shipped_registry_refuses_a_model_with_no_adapter(ports_root, capsys, task, model):
     called = []
-    rc = cli.main(["cell", "--model", "cellgemma"], loader=lambda e: called.append(e))
+    rc = cli.main([task, "--model", model], loader=lambda e: called.append(e))
     err = capsys.readouterr().err
-    assert rc == 2 and called == [] and "'cellgemma' cannot run in tt-med yet" in err
+    assert rc == 2 and called == [] and f"'{model}' cannot run in tt-med yet" in err
 
 
 def test_info_says_medgemma_2_serves_the_gated_medgemma_2_weights(ports_root, capsys):

@@ -14,8 +14,9 @@
 # p150 opener for a constructor that takes an open device; tt-med opens it for the tt backend, with --device-id.
 # tt-med sends only the keywords the user set; one the constructor cannot take is refused before anything loads.
 # validation (top level) stays coming-soon. An entry with validation: published shows its accuracy check v2 result
-# (accuracy: the port verdict and the row counts per profile, copied from the port's cleanroom-v2/results.json by
-# scripts/sync_accuracy.py, which a test checks); every other entry reads "in progress".
+# (accuracy: the port verdict and the row counts per profile, copied from the port's cleanroom-v2/results.json, or
+# its results.tt-med.json (the same rows in tt-med's schema) when the port ships one, by scripts/sync_accuracy.py,
+# which a test checks); every other entry reads "in progress".
 # speed: the short speed cell of the README model table, every number read from the port's WAVEFIVE evidence.
 validation: coming-soon
 models:
@@ -243,8 +244,15 @@ models:
     sample_licence: "CC0-1.0 (VQA-RAD test row 0)"
     gated: true
     status: runs-on-p150
-    speed: "decode 43.3 tok/s fast, 42.0 accurate"
+    speed: "decode 43.3 tok/s fast, 41.3 accurate"
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    validation: published
+    accuracy:
+      verdict: FAIL
+      scored: "2026-12-17"
+      results: packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json
+      accurate: {PASS: 17, FAIL: 15}
+      fast: {PASS: 12, FAIL: 20}
   - key: gr00t-h
     aliases: [gr00t]
     port: gr00t-h-p150
@@ -287,6 +295,27 @@ models:
       results: packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json
       accurate: {PASS: 6}
       fast: {PASS: 6}
+  - key: fast-foundationstereo
+    aliases: [ffs, c-fast-foundationstereo]
+    port: fast-foundationstereo-p150
+    task: stereo
+    modality: "rectified stereo pair, 480 x 640 -> disparity map (general, not medical)"
+    licence: "NVIDIA Open Model Agreement (nvidia/c-fast-foundationstereo)"
+    licence_url: "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-agreement/"
+    domain: general
+    status: runs-on-p150
+    speed: "241.0 ms fast, 242.2 ms accurate per 480 x 640 pair (traced)"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    validation: published
+    accuracy:
+      verdict: FAIL
+      scored: "2026-12-15"
+      results: packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.tt-med.json
+      accurate: {PASS: 27, FAIL: 1}
+      fast: {PASS: 7, FAIL: 21}
+    blocked_on: >-
+      tt-med has no adapter for its stereo call (left and right image in, disparity map out); use the port's own API
+      or server
   - key: qwen4
     aliases: [qwen4-35b-a3b]
     port: qwen4-35b-a3b-p150

@@ -6,6 +6,29 @@ All notable changes to tt-med are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-18
+
+### Added
+
+- Fast-FoundationStereo (`fast-foundationstereo`, port fast-foundationstereo-p150): NVIDIA's C-Fast-FoundationStereo
+  stereo disparity network, a general (not medical) model under the NVIDIA Open Model Agreement. Its accuracy check
+  v2 result is **FAIL**, the first run of 2026-12-15, linked to the port's `docs/ACCURACY.md`: `accurate` 27 PASS,
+  1 FAIL; `fast` 7 PASS, 21 FAIL. Speed: 241.0 ms `fast`, 242.2 ms `accurate` per traced 480 x 640 pair. tt-med has
+  no adapter for its stereo call yet (new task `stereo`, listed only); run it through its port.
+- A registry entry may read its accuracy check v2 rows from the port's `cleanroom-v2/results.tt-med.json`, the same
+  rows in tt-med's schema, when the port's own runner writes another schema to `results.json`.
+  `scripts/sync_accuracy.py` picks that file when the port ships it.
+
+### Changed
+
+- MedGemma 2 (`medgemma-2`) shows its accuracy check v2 result: **FAIL**, the first complete run of 2026-12-17 (29 of
+  64 rows pass: `accurate` 17 PASS, 15 FAIL; `fast` 12 PASS, 20 FAIL), the verdict linked to the port's
+  `docs/ACCURACY.md`. That page also gives a later, separate measurement of the fixed `accurate` profile (still FAIL,
+  39 of 64), which does not replace this verdict.
+- MedGemma 2 speed cell: `accurate` decode is 41.3 tok/s, the fixed `accurate` profile medgemma-2-p150 0.2.0 ships
+  (it was 42.0 with the earlier settings); `fast` is unchanged at 43.3.
+- The speed dates under the model table now run to 2026-12-18, when the newest speed rows were measured.
+
 ## [0.5.2] - 2026-12-18
 
 ### Added

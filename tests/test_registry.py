@@ -9,7 +9,7 @@ from tt_med.registry import RegistryError, load_registry, public_label, validati
 
 PORT_DIRS = {"rad-dino-p150", "medsam-p150", "medgemma-4b-p150", "totalsegmentator-p150", "flexray-p150",
              "h-optimus-0-p150", "gr00t-h-p150", "cosmos-h-dreams-p150", "midnight-p150", "nnunet-resenc-p150",
-             "qwen4-35b-a3b-p150", "medgemma-2-p150", "cellgemma-p150"}
+             "qwen4-35b-a3b-p150", "medgemma-2-p150", "cellgemma-p150", "fast-foundationstereo-p150"}
 
 
 def _entry(**over):
@@ -33,11 +33,12 @@ def test_shipped_registry_has_one_entry_per_port_and_a_medgemma_1_5_checkpoint()
 def test_shipped_registry_states_an_honest_status_per_model():
     reg = load_registry()
     assert _keys(reg, status="runs-on-p150") == {"totalseg", "rad-dino", "medgemma", "medgemma-1.5-4b",
-                                                 "midnight", "nnunet-resenc", "gr00t-h", "cosmos-h-dreams", "qwen4"}
+                                                 "midnight", "nnunet-resenc", "gr00t-h", "cosmos-h-dreams", "qwen4",
+                                                 "fast-foundationstereo"}
     assert _keys(reg, status="runs-on-p150-with-gaps") == {"medsam", "flexray", "medgemma-2", "cellgemma"}
     assert _keys(reg, status="stand-in-weights") == {"h-optimus-0"}
     assert _keys(reg, status="in-progress") == set()
-    assert {k for k, e in reg.items() if not e.runnable} == {"cellgemma"}
+    assert {k for k, e in reg.items() if not e.runnable} == {"cellgemma", "fast-foundationstereo"}
 
 
 def test_shipped_registry_maps_each_port_to_a_task():
@@ -46,14 +47,15 @@ def test_shipped_registry_maps_each_port_to_a_task():
         "segment": {"medsam", "totalseg", "flexray", "nnunet-resenc"},
         "embed": {"rad-dino", "h-optimus-0", "midnight"},
         "describe": {"medgemma", "medgemma-1.5-4b", "medgemma-2"},
-        "policy": {"gr00t-h"}, "worldmodel": {"cosmos-h-dreams"}, "llm": {"qwen4"}, "cell": {"cellgemma"}}
+        "policy": {"gr00t-h"}, "worldmodel": {"cosmos-h-dreams"}, "llm": {"qwen4"}, "cell": {"cellgemma"},
+        "stereo": {"fast-foundationstereo"}}
 
 
 def test_shipped_registry_tags_licence_and_domain():
     reg = load_registry()
     assert _keys(reg, noncommercial=True) == {"flexray"}
     assert _keys(reg, gated=True) == {"medgemma", "medgemma-1.5-4b", "medgemma-2", "h-optimus-0"}
-    assert _keys(reg, domain="general") == {"qwen4"}
+    assert _keys(reg, domain="general") == {"qwen4", "fast-foundationstereo"}
 
 
 def test_every_gap_status_names_its_gaps():
@@ -310,7 +312,7 @@ def test_the_checkpoints_of_one_port_show_their_own_rows_and_together_cover_the_
         if len(entries) < 2:
             assert not entries[0].accuracy.splits, port
             continue
-        f = ports_root / port / registry.V2_RESULTS
+        f = ports_root / port / entries[0].accuracy.results
         if not f.is_file():
             pytest.skip(f"{f} not found")
         splits = [s for e in entries for s in e.accuracy.splits]

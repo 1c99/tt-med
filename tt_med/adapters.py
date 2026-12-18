@@ -22,6 +22,7 @@ TASKS = {
     "worldmodel": "start frame + actions (JSON) -> generated frames",
     "llm": "text prompt -> text",
     "cell": "single-cell perturbation -> predicted expression",
+    "stereo": "rectified stereo pair -> disparity map",
 }
 
 

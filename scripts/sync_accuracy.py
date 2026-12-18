@@ -4,11 +4,12 @@
   python scripts/sync_accuracy.py [--ports-root DIR] [--publish PORT ...] [--check]
 
 For every registry entry with `validation: published` (and every entry of a port named with --publish, which this
-marks published), it reads <ports root>/<port>/packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json and
-writes the entry's `accuracy` block: the verdict, the day it was scored, the results path and the row count per
-verdict for each profile. An entry whose block lists `splits` (one checkpoint of a port with several) keeps them and
-counts only those rows; its verdict is their roll-up. Nothing is typed by hand, and a test (tests/test_registry.py)
-keeps the registry equal to the ports' results. --check writes nothing and exits 1 when the registry differs.
+marks published), it reads <ports root>/<port>/packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json, or
+results.tt-med.json next to it (the same rows in tt-med's schema) when the port ships one, and writes the entry's
+`accuracy` block: the verdict, the day it was scored, the results path and the row count per verdict for each
+profile. An entry whose block lists `splits` (one checkpoint of a port with several) keeps them and counts only those
+rows; its verdict is their roll-up. Nothing is typed by hand, and a test (tests/test_registry.py) keeps the registry
+equal to the ports' results. --check writes nothing and exits 1 when the registry differs.
 """
 from __future__ import annotations
 
@@ -22,11 +23,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from tt_med.ports import ports_root  # noqa: E402
-from tt_med.registry import (REGISTRY_FILE, V2_PROFILES, V2_RESULTS, V2_VERDICTS, load_registry,  # noqa: E402
-                             port_verdict)
+from tt_med.registry import (REGISTRY_FILE, V2_PROFILES, V2_VERDICTS, load_registry, port_verdict,  # noqa: E402
+                             v2_results)
 
 
-def accuracy_block(results: dict, splits: list[str] | None = None) -> list[str]:
+def accuracy_block(results: dict, results_path: str, splits: list[str] | None = None) -> list[str]:
     rows = results["rows"]
     if splits:
         missing = sorted(set(splits) - {r["split"] for r in rows})
@@ -36,7 +37,7 @@ def accuracy_block(results: dict, splits: list[str] | None = None) -> list[str]:
     counts = {p: Counter(r["verdict"] for r in rows if r["profile"] == p) for p in V2_PROFILES}
     verdict = port_verdict(counts) if splits else results["verdict"]
     out = ["    validation: published", "    accuracy:", f"      verdict: {verdict}",
-           f'      scored: "{results["scored"][:10]}"', f"      results: {V2_RESULTS}"]
+           f'      scored: "{results["scored"][:10]}"', f"      results: {results_path}"]
     if splits:
         out.append(f"      splits: [{', '.join(splits)}]")
     for p in V2_PROFILES:
@@ -66,14 +67,15 @@ def sync(text: str, root: Path, publish: set[str]) -> str:
             if not skip:
                 kept.append(ln)
         if published:
-            f = root / port / V2_RESULTS
+            rel = v2_results(root / port)
+            f = root / port / rel
             if not f.is_file():
                 raise SystemExit(f"sync_accuracy: {f} not found")
             results = json.loads(f.read_text())
             if results.get("port") != port:
                 raise SystemExit(f"sync_accuracy: {f} is for {results.get('port')}")
             at = next(i for i, ln in enumerate(kept) if ln.startswith("    evidence:")) + 1
-            kept[at:at] = accuracy_block(results, splits)
+            kept[at:at] = accuracy_block(results, rel, splits)
         out += kept
     return "\n".join(out)
 
