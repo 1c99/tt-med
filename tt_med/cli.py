@@ -104,7 +104,8 @@ def _row(e: ModelEntry, state: str) -> dict:
     if e.accuracy is not None:   # accuracy check v2, published per entry
         a = e.accuracy
         row["accuracy"] = {"check": "v2", "verdict": a.verdict, "scored": a.scored,
-                           "results": f"{e.port}/{a.results}", **{p: dict(c) for p, c in a.counts.items()}}
+                           "results": f"{e.port}/{a.results}", **({"splits": list(a.splits)} if a.splits else {}),
+                           **{p: dict(c) for p, c in a.counts.items()}}
     return row
 
 

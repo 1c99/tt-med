@@ -260,6 +260,8 @@ def test_a_published_v2_result_is_read_and_rolled_up():
     ({"accurate": {"PASS": 0}}, "row counts"),
     ({"results": "eval/other.json"}, "results"),
     ({"extra": 1}, "unknown fields"),
+    ({"splits": "gate"}, "distinct split names"),
+    ({"splits": ["gate", "gate"]}, "distinct split names"),
 ])
 def test_a_v2_result_that_does_not_add_up_is_refused(over, msg):
     with pytest.raises(RegistryError, match=msg):
@@ -276,7 +278,8 @@ def test_published_and_an_accuracy_result_go_together():
 
 
 def test_registry_accuracy_equals_each_port_results(ports_root):
-    """Every published entry's verdict, date and rows per profile are copied from the port's results.json."""
+    """Every published entry's verdict, date and rows per profile are copied from the port's results.json; an entry
+    with splits counts only its own rows, and its verdict is their roll-up."""
     import json
     from collections import Counter
     published = [e for e in load_registry().values() if e.accuracy]
@@ -286,10 +289,33 @@ def test_registry_accuracy_equals_each_port_results(ports_root):
         if not f.is_file():
             pytest.skip(f"{f} not found")
         res = json.loads(f.read_text())
-        assert res["port"] == e.port and e.accuracy.verdict == res["verdict"], e.key
+        rows = [r for r in res["rows"] if not e.accuracy.splits or r["split"] in e.accuracy.splits]
+        assert rows and {r["split"] for r in rows} >= set(e.accuracy.splits), e.key
+        counts = {p: dict(Counter(r["verdict"] for r in rows if r["profile"] == p)) for p in registry.V2_PROFILES}
+        verdict = registry.port_verdict(counts) if e.accuracy.splits else res["verdict"]
+        assert res["port"] == e.port and e.accuracy.verdict == verdict, e.key
         assert e.accuracy.scored == res["scored"][:10], e.key
         for p in registry.V2_PROFILES:
-            assert e.accuracy.counts.get(p, {}) == dict(Counter(r["verdict"] for r in res["rows"] if r["profile"] == p)), (e.key, p)
+            assert e.accuracy.counts.get(p, {}) == counts[p], (e.key, p)
+
+
+def test_the_checkpoints_of_one_port_show_their_own_rows_and_together_cover_the_port(ports_root):
+    import json
+    from collections import defaultdict
+    by_port = defaultdict(list)
+    for e in load_registry().values():
+        if e.accuracy:
+            by_port[e.port].append(e)
+    for port, entries in by_port.items():
+        if len(entries) < 2:
+            assert not entries[0].accuracy.splits, port
+            continue
+        f = ports_root / port / registry.V2_RESULTS
+        if not f.is_file():
+            pytest.skip(f"{f} not found")
+        splits = [s for e in entries for s in e.accuracy.splits]
+        assert all(e.accuracy.splits for e in entries) and len(splits) == len(set(splits)), port
+        assert set(splits) == {r["split"] for r in json.loads(f.read_text())["rows"]}, port
 
 
 def test_sync_accuracy_finds_the_registry_current(ports_root):

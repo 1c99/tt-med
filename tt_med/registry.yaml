@@ -195,8 +195,16 @@ models:
     sample_licence: "CC0-1.0 (VQA-RAD test row 0)"
     gated: true
     status: runs-on-p150
-    speed: "decode 20.0 ms/token fast, 29.8 accurate"
+    speed: "decode 20.0 ms/token fast, 32.2 accurate"
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    validation: published
+    accuracy:
+      verdict: FAIL
+      scored: "2026-12-17"
+      results: packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json
+      splits: [gate, heldout]
+      accurate: {PASS: 1, FAIL: 3}
+      fast: {FAIL: 4}
   - key: medgemma-1.5-4b
     aliases: [medgemma-1.5-4b-it]
     port: medgemma-4b-p150
@@ -212,8 +220,16 @@ models:
     sample_licence: "CC0-1.0 (VQA-RAD test row 0)"
     gated: true
     status: runs-on-p150
-    speed: "decode 19.9 ms/token fast, 29.6 accurate"
-    evidence: "packaging/evidence/p150/wavefive-r7-9700x/speed/medgemma-1.5-4b-it/"
+    speed: "decode 19.9 ms/token fast, 32.1 accurate"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    validation: published
+    accuracy:
+      verdict: FAIL
+      scored: "2026-12-17"
+      results: packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json
+      splits: [gate-1.5, heldout-1.5]
+      accurate: {FAIL: 4}
+      fast: {FAIL: 4}
   - key: medgemma-2
     aliases: [medgemma-2-26b-a4b]
     port: medgemma-2-p150

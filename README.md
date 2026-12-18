@@ -32,8 +32,8 @@ Run medical AI models on a Tenstorrent Blackhole p150a from one command line.
 | [`rad-dino`](https://github.com/1c99/rad-dino-p150) | chest X-ray 2D image -> embedding | embed | Runs on p150a | [FAIL](https://github.com/1c99/rad-dino-p150/blob/main/docs/ACCURACY.md) | 9 PASS | 7 PASS, 2 FAIL | 13.1 ms per image (trace replay, fast; some fast rows miss the accuracy check) |
 | [`h-optimus-0`](https://github.com/1c99/h-optimus-0-p150) | H&E pathology tile 224 x 224 -> embedding | embed | Runs on p150a (stand-in weights) | [FAIL](https://github.com/1c99/h-optimus-0-p150/blob/main/docs/ACCURACY.md) | 4 PASS, 2 FAIL, 3 NOT-GATED | 3 PASS, 3 FAIL, 3 NOT-GATED | 109.5 tiles/s fast, 89.9 accurate (batch 64) |
 | [`midnight`](https://github.com/1c99/midnight-p150) | H&E pathology tile 224 x 224 -> 3072-value embedding | embed | Runs on p150a | [PASS](https://github.com/1c99/midnight-p150/blob/main/docs/ACCURACY.md) | 9 PASS, 3 NOT-GATED | 9 PASS, 3 NOT-GATED | 101.7 tiles/s fast, 85.1 accurate (batch 64) |
-| [`medgemma`](https://github.com/1c99/medgemma-4b-p150) | 2D medical image + text prompt -> text | describe | Runs on p150a | in progress | in progress | in progress | decode 20.0 ms/token fast, 29.8 accurate |
-| [`medgemma-1.5-4b`](https://github.com/1c99/medgemma-4b-p150) | 2D medical image + text prompt -> text | describe | Runs on p150a | in progress | in progress | in progress | decode 19.9 ms/token fast, 29.6 accurate |
+| [`medgemma`](https://github.com/1c99/medgemma-4b-p150) | 2D medical image + text prompt -> text | describe | Runs on p150a | [FAIL](https://github.com/1c99/medgemma-4b-p150/blob/main/docs/ACCURACY.md) | 1 PASS, 3 FAIL | 4 FAIL | decode 20.0 ms/token fast, 32.2 accurate |
+| [`medgemma-1.5-4b`](https://github.com/1c99/medgemma-4b-p150) | 2D medical image + text prompt -> text | describe | Runs on p150a | [FAIL](https://github.com/1c99/medgemma-4b-p150/blob/main/docs/ACCURACY.md) | 4 FAIL | 4 FAIL | decode 19.9 ms/token fast, 32.1 accurate |
 | [`medgemma-2`](https://github.com/1c99/medgemma-2-p150) | 2D medical image + text prompt -> text | describe | Runs on p150a | in progress | in progress | in progress | decode 43.3 tok/s fast, 42.0 accurate |
 | [`gr00t-h`](https://github.com/1c99/gr00t-h-p150) | surgical robot camera frame + state + instruction -> 50-step action chunk (ucb_dvrk) | policy | Runs on p150a | [PASS](https://github.com/1c99/gr00t-h-p150/blob/main/docs/ACCURACY.md) | 12 PASS | 12 PASS | 65.5 ms fast, 68.8 accurate per action chunk (trace replay) |
 | [`cosmos-h-dreams`](https://github.com/1c99/cosmos-h-dreams-p150) | surgical start frame (512 x 288) + robot actions -> generated video frames | worldmodel | Runs on p150a | [PASS](https://github.com/1c99/cosmos-h-dreams-p150/blob/main/docs/ACCURACY.md) | 6 PASS | 6 PASS | 8.3 frames/s fast, 8.0 accurate |
@@ -132,7 +132,7 @@ Cite the upstream model you use; each port's README gives its reference. To cite
   author  = {1c99},
   title   = {tt-med: medical AI models on Tenstorrent Blackhole p150a},
   year    = {2026},
-  version = {0.5.1},
+  version = {0.5.2},
   url     = {https://github.com/1c99/tt-med}
 }
 ```

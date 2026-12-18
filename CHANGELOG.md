@@ -6,6 +6,25 @@ All notable changes to tt-med are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-18
+
+### Added
+
+- MedGemma and MedGemma 1.5 (one port, medgemma-4b-p150) show their accuracy check v2 result: **FAIL**, the first
+  complete run of 2026-12-17, the verdict linked to the port's `docs/ACCURACY.md`. Each row counts its own
+  checkpoint's rows (MedGemma: `gate` and `heldout`; MedGemma 1.5: `gate-1.5` and `heldout-1.5`). The port page also
+  gives a separate post-fix measurement of its fixed `accurate` profile, which does not replace this verdict, and task
+  accuracy against the dataset answers as context.
+- `docs/GATES_V2_2_TASK_ADDENDUM.md` (the task-accuracy method for the language-model ports, registered before any
+  task score) and `docs/GATES_V2_2_NOTE_2026-12-17.md` (the sha256 of medgemma-4b's post-fix outputs, recorded
+  before they were scored), which that page cites.
+
+### Changed
+
+- MedGemma and MedGemma 1.5 speed cells: `accurate` decode is 32.2 and 32.1 ms/token, the fixed `accurate` profile
+  medgemma-4b-p150 0.2.0 ships (it was 29.8 and 29.6 with the earlier settings). The MedGemma 1.5 evidence pointer
+  names `packaging/evidence/p150/wavefive-r7-9700x/`, which holds both its speed folders.
+
 ## [0.5.1] - 2026-12-17
 
 ### Fixed

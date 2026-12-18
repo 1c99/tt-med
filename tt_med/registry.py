@@ -47,11 +47,13 @@ class RegistryError(ValueError):
 @dataclass(frozen=True)
 class Accuracy:
     """A port's accuracy check v2 result: its verdict, the day it was scored, the results file inside the port and
-    the row count per verdict for each profile."""
+    the row count per verdict for each profile. splits: the results rows of this entry, for a port with more than
+    one checkpoint (each entry shows its own rows); empty means every row of the port."""
     verdict: str
     scored: str
     results: str
     counts: dict  # profile -> {verdict: rows}
+    splits: tuple[str, ...] = ()
 
     def cell(self, profile: str) -> str:
         c = self.counts.get(profile) or {}
@@ -76,9 +78,13 @@ def _accuracy(raw: dict, where: str) -> Accuracy | None:
         raise RegistryError(f"{where}: validation: published and an accuracy result go together")
     if acc is None:
         return None
-    unknown = set(acc) - {"verdict", "scored", "results", *V2_PROFILES}
+    unknown = set(acc) - {"verdict", "scored", "results", "splits", *V2_PROFILES}
     if unknown:
         raise RegistryError(f"{where}: accuracy has unknown fields {sorted(unknown)}")
+    splits = acc.get("splits") or []
+    if not isinstance(splits, list) or not all(isinstance(s, str) and s for s in splits) \
+            or len(set(splits)) != len(splits):
+        raise RegistryError(f"{where}: accuracy.splits must list distinct split names")
     counts = {}
     for p in V2_PROFILES:
         c = acc.get(p) or {}
@@ -94,7 +100,8 @@ def _accuracy(raw: dict, where: str) -> Accuracy | None:
         raise RegistryError(f"{where}: accuracy needs scored and results: {V2_RESULTS}")
     if raw["status"] not in NEEDS_EVIDENCE:
         raise RegistryError(f"{where}: an accuracy result needs a status that ran on the card")
-    return Accuracy(verdict=acc["verdict"], scored=str(acc["scored"]), results=acc["results"], counts=counts)
+    return Accuracy(verdict=acc["verdict"], scored=str(acc["scored"]), results=acc["results"], counts=counts,
+                    splits=tuple(splits))
 
 
 @dataclass(frozen=True)
