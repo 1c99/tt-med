@@ -6,6 +6,23 @@ All notable changes to tt-med are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-20
+
+### Changed
+
+- Fast-FoundationStereo speed cell: 181.8 ms `fast`, 183.0 ms `accurate` per traced 480 x 640 pair, from the fused
+  geo-lookup kernel that fast-foundationstereo-p150 0.2.0 ships (240.9 and 242.1 ms before it, same A/B run). Its
+  accuracy check v2 verdict stays the first run's.
+- TotalSegmentator speed cell: served sample CT 916.2 ms `fast`, 855.6 ms `accurate`, with the device tile I/O and
+  the swept conv3d output blocks that totalsegmentator-p150 0.2.4 ships (977.7 and 983.1 ms before them). Every
+  device output is bit-identical.
+- nnU-Net ResEnc speed cell: it also gives the `msd-spleen` tile forward on the device, 447.0 ms `fast` and 457.8
+  ms `accurate`, with the swept conv3d output blocks that nnunet-resenc-p150 0.2.3 ships (527.0 and 535.0 ms
+  before them). Every device output is bit-identical.
+- The speed dates under the model table now run to 2026-12-19.
+- CI installs `torch==2.11.0` and `torchvision==0.26.0` (CPU wheels), the versions of the WAVEFIVE reference
+  environment and tt-metal `18b718f8`, instead of the newest wheels.
+
 ## [0.6.0] - 2026-12-18
 
 ### Added

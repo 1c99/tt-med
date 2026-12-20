@@ -27,9 +27,9 @@ Run medical AI models on a Tenstorrent Blackhole p150a from one command line.
 | model | modality | task | status | accuracy check v2 | `accurate` rows | `fast` rows | speed on p150a |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [`medsam`](https://github.com/1c99/medsam-p150) | CT / MR / X-ray 2D slice, box prompt | segment | Runs on p150a | [FAIL](https://github.com/1c99/medsam-p150/blob/main/docs/ACCURACY.md) | 11 PASS | 8 PASS, 3 FAIL | 169.6 ms per slice and box (fast; some fast rows miss the accuracy check) |
-| [`totalseg`](https://github.com/1c99/totalsegmentator-p150) | CT / MR 3D volume (NIfTI), 117 classes in total/default | segment | Runs on p150a | [PASS](https://github.com/1c99/totalsegmentator-p150/blob/main/docs/ACCURACY.md) | 18 PASS, 2 NO-DATA | 18 PASS, 2 NO-DATA | 977.7 ms fast, 983.1 ms accurate per served sample CT |
+| [`totalseg`](https://github.com/1c99/totalsegmentator-p150) | CT / MR 3D volume (NIfTI), 117 classes in total/default | segment | Runs on p150a | [PASS](https://github.com/1c99/totalsegmentator-p150/blob/main/docs/ACCURACY.md) | 18 PASS, 2 NO-DATA | 18 PASS, 2 NO-DATA | 916.2 ms fast, 855.6 ms accurate per served sample CT |
 | [`flexray`](https://github.com/1c99/flexray-p150) | chest / hand X-ray 2D image -> anatomy masks (256 x 256 canvas) | segment | Runs on p150a | [PASS](https://github.com/1c99/flexray-p150/blob/main/docs/ACCURACY.md) | 4 PASS | 4 PASS | 153.8 ms fast, 164.6 ms accurate per image |
-| [`nnunet-resenc`](https://github.com/1c99/nnunet-resenc-p150) | 3D NIfTI, one file per channel (msd-spleen CT, spider MR, isles2022 MR) | segment | Runs on p150a | [NO-DATA](https://github.com/1c99/nnunet-resenc-p150/blob/main/docs/ACCURACY.md) | 14 NO-DATA | 14 NO-DATA | 21.6 s per spleen CT (accurate) |
+| [`nnunet-resenc`](https://github.com/1c99/nnunet-resenc-p150) | 3D NIfTI, one file per channel (msd-spleen CT, spider MR, isles2022 MR) | segment | Runs on p150a | [NO-DATA](https://github.com/1c99/nnunet-resenc-p150/blob/main/docs/ACCURACY.md) | 14 NO-DATA | 14 NO-DATA | 447.0 ms fast, 457.8 ms accurate per 80 x 256 x 256 tile; 21.6 s per spleen CT (accurate) |
 | [`rad-dino`](https://github.com/1c99/rad-dino-p150) | chest X-ray 2D image -> embedding | embed | Runs on p150a | [FAIL](https://github.com/1c99/rad-dino-p150/blob/main/docs/ACCURACY.md) | 9 PASS | 7 PASS, 2 FAIL | 13.1 ms per image (trace replay, fast; some fast rows miss the accuracy check) |
 | [`h-optimus-0`](https://github.com/1c99/h-optimus-0-p150) | H&E pathology tile 224 x 224 -> embedding | embed | Runs on p150a (stand-in weights) | [FAIL](https://github.com/1c99/h-optimus-0-p150/blob/main/docs/ACCURACY.md) | 4 PASS, 2 FAIL, 3 NOT-GATED | 3 PASS, 3 FAIL, 3 NOT-GATED | 109.5 tiles/s fast, 89.9 accurate (batch 64) |
 | [`midnight`](https://github.com/1c99/midnight-p150) | H&E pathology tile 224 x 224 -> 3072-value embedding | embed | Runs on p150a | [PASS](https://github.com/1c99/midnight-p150/blob/main/docs/ACCURACY.md) | 9 PASS, 3 NOT-GATED | 9 PASS, 3 NOT-GATED | 101.7 tiles/s fast, 85.1 accurate (batch 64) |
@@ -38,12 +38,12 @@ Run medical AI models on a Tenstorrent Blackhole p150a from one command line.
 | [`medgemma-2`](https://github.com/1c99/medgemma-2-p150) | 2D medical image + text prompt -> text | describe | Runs on p150a | [FAIL](https://github.com/1c99/medgemma-2-p150/blob/main/docs/ACCURACY.md) | 17 PASS, 15 FAIL | 12 PASS, 20 FAIL | decode 43.3 tok/s fast, 41.3 accurate |
 | [`gr00t-h`](https://github.com/1c99/gr00t-h-p150) | surgical robot camera frame + state + instruction -> 50-step action chunk (ucb_dvrk) | policy | Runs on p150a | [PASS](https://github.com/1c99/gr00t-h-p150/blob/main/docs/ACCURACY.md) | 12 PASS | 12 PASS | 65.5 ms fast, 68.8 accurate per action chunk (trace replay) |
 | [`cosmos-h-dreams`](https://github.com/1c99/cosmos-h-dreams-p150) | surgical start frame (512 x 288) + robot actions -> generated video frames | worldmodel | Runs on p150a | [PASS](https://github.com/1c99/cosmos-h-dreams-p150/blob/main/docs/ACCURACY.md) | 6 PASS | 6 PASS | 8.3 frames/s fast, 8.0 accurate |
-| [`fast-foundationstereo`](https://github.com/1c99/fast-foundationstereo-p150) | rectified stereo pair, 480 x 640 -> disparity map (general, not medical) | stereo | Runs on p150a | [FAIL](https://github.com/1c99/fast-foundationstereo-p150/blob/main/docs/ACCURACY.md) | 27 PASS, 1 FAIL | 7 PASS, 21 FAIL | 241.0 ms fast, 242.2 ms accurate per 480 x 640 pair (traced) |
+| [`fast-foundationstereo`](https://github.com/1c99/fast-foundationstereo-p150) | rectified stereo pair, 480 x 640 -> disparity map (general, not medical) | stereo | Runs on p150a | [FAIL](https://github.com/1c99/fast-foundationstereo-p150/blob/main/docs/ACCURACY.md) | 27 PASS, 1 FAIL | 7 PASS, 21 FAIL | 181.8 ms fast, 183.0 ms accurate per 480 x 640 pair (traced) |
 | [`qwen4`](https://github.com/1c99/qwen4-35b-a3b-p150) | text chat -> text (general LLM, not medical; text decoder only, context 2048) | llm | Runs on p150a | in progress | in progress | in progress | decode 10.8 tok/s; first token 472.9 ms (16-token prompt) |
 | [`cellgemma`](https://github.com/1c99/cellgemma-p150) | single cell + perturbation -> ranked genes and predicted expression | cell | Runs on p150a | in progress | in progress | in progress | decode 43.9 ms/token fast, 48.4 accurate |
 
 Measured on one p150a in the WAVEFIVE test PC (AMD Ryzen 7 9700X, 64 GB DDR5, PCIe Gen5 x16, Ubuntu 24.04.5,
-tt-metal v0.81.0-rc1 `18b718f8`), batch 1 unless stated. Speed: 2026-12-10 to 2026-12-18. Accuracy check v2:
+tt-metal v0.81.0-rc1 `18b718f8`), batch 1 unless stated. Speed: 2026-12-10 to 2026-12-19. Accuracy check v2:
 2026-12-15 to 2026-12-17. `fast` and `accurate` are the two precision profiles of each port. Each port keeps the logs behind its numbers in
 `packaging/evidence/p150/wavefive-r7-9700x/`. H-optimus-0 ran stand-in
 weights of the same architecture, because its weights are gated. The accuracy check v2 columns give each port's
@@ -138,7 +138,7 @@ Cite the upstream model you use; each port's README gives its reference. To cite
   author  = {1c99},
   title   = {tt-med: medical AI models on Tenstorrent Blackhole p150a},
   year    = {2026},
-  version = {0.6.0},
+  version = {0.6.1},
   url     = {https://github.com/1c99/tt-med}
 }
 ```
