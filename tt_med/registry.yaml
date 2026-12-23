@@ -56,6 +56,7 @@ models:
     sample_licence: "CC BY 4.0 (TotalSegmentator dataset v2.0.1, s0802)"
     status: runs-on-p150
     speed: "916.2 ms fast, 855.6 ms accurate per served sample CT"
+    hf_package: 1c99/totalsegmentator-p150
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
     validation: published
     accuracy:
@@ -100,6 +101,7 @@ models:
     sample_licence: "CC-BY-SA 4.0 (Medical Segmentation Decathlon Task09_Spleen, spleen_10 crop)"
     status: runs-on-p150
     speed: "447.0 ms fast, 457.8 ms accurate per 80 x 256 x 256 tile; 21.6 s per spleen CT (accurate)"
+    hf_package: 1c99/nnunet-resenc-p150
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
     validation: published
     accuracy:
@@ -123,6 +125,7 @@ models:
     sample_licence: "CC BY 4.0 (Kermany pediatric chest X-ray)"
     status: runs-on-p150
     speed: "13.1 ms per image (trace replay, fast; some fast rows miss the accuracy check)"
+    hf_package: 1c99/rad-dino-p150
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
     validation: published
     accuracy:
@@ -173,6 +176,7 @@ models:
     sample_licence: "CC0-1.0 (OpenSlide CMU-1.svs tile)"
     status: runs-on-p150
     speed: "101.7 tiles/s fast, 85.1 accurate (batch 64)"
+    hf_package: 1c99/midnight-p150
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
     validation: published
     accuracy:
@@ -245,6 +249,7 @@ models:
     gated: true
     status: runs-on-p150
     speed: "decode 43.3 tok/s fast, 41.3 accurate"
+    hf_package: 1c99/medgemma-2-p150
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
     validation: published
     accuracy:
@@ -266,6 +271,7 @@ models:
     sample_licence: "CC BY 4.0 (Open-H Embodiment, UC Berkeley dVRK debridement)"
     status: runs-on-p150
     speed: "65.5 ms fast, 68.8 accurate per action chunk (trace replay)"
+    hf_package: 1c99/gr00t-h-p150
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
     validation: published
     accuracy:
@@ -287,6 +293,7 @@ models:
     sample_licence: "Apache-2.0 (isaac-for-healthcare/Cosmos-H-Dreams example data)"
     status: runs-on-p150
     speed: "8.3 frames/s fast, 8.0 accurate"
+    hf_package: 1c99/cosmos-h-dreams-p150
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
     validation: published
     accuracy:
@@ -304,7 +311,8 @@ models:
     licence_url: "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-agreement/"
     domain: general
     status: runs-on-p150
-    speed: "181.8 ms fast, 183.0 ms accurate per 480 x 640 pair (traced)"
+    speed: "134.2 ms fast, 135.3 ms accurate per 480 x 640 pair (traced)"
+    hf_package: 1c99/fast-foundationstereo-p150
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
     validation: published
     accuracy:

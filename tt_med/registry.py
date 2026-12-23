@@ -153,6 +153,7 @@ class ModelEntry:
     speed: str | None = None
     gates: tuple[int, int] | None = None  # (passed, total) frozen gates on the p150a
     accuracy: Accuracy | None = None  # accuracy check v2, present only when the entry's validation is published
+    hf_package: str | None = None  # the port's container package on the Hugging Face Hub: 1c99/<port>
 
     @property
     def runnable(self) -> bool:
@@ -190,6 +191,9 @@ def _entry(raw: dict) -> ModelEntry:
     domain = raw.get("domain", "medical")
     if domain not in DOMAINS:
         raise RegistryError(f"{where}: domain {domain!r} is not one of {DOMAINS}")
+    hf = raw.get("hf_package")
+    if hf is not None and hf != f"1c99/{raw['port']}":
+        raise RegistryError(f"{where}: hf_package {hf!r} must be the port's own package, '1c99/{raw['port']}'")
     if raw.get("adapter"):
         _check_runnable(raw, where)
     elif not str(raw.get("blocked_on") or "").strip():
@@ -204,7 +208,7 @@ def _entry(raw: dict) -> ModelEntry:
                       parity=str(raw.get("parity") or "not rated"), aliases=tuple(raw.get("aliases") or ()),
                       options=dict(raw.get("options") or {}), load=_load(raw.get("load") or {}, where),
                       card_licence_override=raw.get("card_licence_override"), speed=raw.get("speed"),
-                      gates=_gates(raw.get("gates"), where), accuracy=_accuracy(raw, where))
+                      gates=_gates(raw.get("gates"), where), accuracy=_accuracy(raw, where), hf_package=hf)
 
 
 def _gates(raw, where: str) -> tuple[int, int] | None:

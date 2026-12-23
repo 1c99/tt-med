@@ -91,6 +91,8 @@ def test_device_status_needs_an_evidence_pointer():
     ({"load": {"backends": {"gpu": "cuda"}}}, "backends"),
     ({"load": {"colour": 1}}, "load"),
     ({"load": {"device": "no_colon"}}, "device"),
+    ({"hf_package": "1c99/other-p150"}, "hf_package"),
+    ({"hf_package": "someone/m-p150"}, "hf_package"),
 ])
 def test_invalid_entry_is_rejected(bad, msg):
     with pytest.raises(RegistryError, match=msg):
@@ -327,3 +329,20 @@ def test_sync_accuracy_finds_the_registry_current(ports_root):
     out = subprocess.run([sys.executable, str(script), "--ports-root", str(ports_root), "--check"],
                          capture_output=True, text=True)
     assert out.returncode == 0, out.stdout + out.stderr
+
+
+def test_hf_package_is_the_ports_own_package():
+    e = load_registry(entries=[_entry(hf_package="1c99/m-p150")])["m"]
+    assert e.hf_package == "1c99/m-p150"
+    assert load_registry(entries=[_entry()])["m"].hf_package is None
+
+
+def test_shipped_hf_packages_are_each_ports_own():
+    reg = load_registry()
+    # the 8 packages live on the Hub: 7 checked on its API on 2026-12-23, medgemma-2 published on 2026-12-24
+    assert {k: e.hf_package for k, e in reg.items() if e.hf_package} == {
+        "totalseg": "1c99/totalsegmentator-p150", "nnunet-resenc": "1c99/nnunet-resenc-p150",
+        "rad-dino": "1c99/rad-dino-p150", "midnight": "1c99/midnight-p150", "gr00t-h": "1c99/gr00t-h-p150",
+        "cosmos-h-dreams": "1c99/cosmos-h-dreams-p150", "fast-foundationstereo": "1c99/fast-foundationstereo-p150",
+        "medgemma-2": "1c99/medgemma-2-p150"}
+    assert all(e.hf_package == f"1c99/{e.port}" for e in reg.values() if e.hf_package)

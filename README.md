@@ -38,12 +38,12 @@ Run medical AI models on a Tenstorrent Blackhole p150a from one command line.
 | [`medgemma-2`](https://github.com/1c99/medgemma-2-p150) | 2D medical image + text prompt -> text | describe | Runs on p150a | [FAIL](https://github.com/1c99/medgemma-2-p150/blob/main/docs/ACCURACY.md) | 17 PASS, 15 FAIL | 12 PASS, 20 FAIL | decode 43.3 tok/s fast, 41.3 accurate |
 | [`gr00t-h`](https://github.com/1c99/gr00t-h-p150) | surgical robot camera frame + state + instruction -> 50-step action chunk (ucb_dvrk) | policy | Runs on p150a | [PASS](https://github.com/1c99/gr00t-h-p150/blob/main/docs/ACCURACY.md) | 12 PASS | 12 PASS | 65.5 ms fast, 68.8 accurate per action chunk (trace replay) |
 | [`cosmos-h-dreams`](https://github.com/1c99/cosmos-h-dreams-p150) | surgical start frame (512 x 288) + robot actions -> generated video frames | worldmodel | Runs on p150a | [PASS](https://github.com/1c99/cosmos-h-dreams-p150/blob/main/docs/ACCURACY.md) | 6 PASS | 6 PASS | 8.3 frames/s fast, 8.0 accurate |
-| [`fast-foundationstereo`](https://github.com/1c99/fast-foundationstereo-p150) | rectified stereo pair, 480 x 640 -> disparity map (general, not medical) | stereo | Runs on p150a | [FAIL](https://github.com/1c99/fast-foundationstereo-p150/blob/main/docs/ACCURACY.md) | 27 PASS, 1 FAIL | 7 PASS, 21 FAIL | 181.8 ms fast, 183.0 ms accurate per 480 x 640 pair (traced) |
+| [`fast-foundationstereo`](https://github.com/1c99/fast-foundationstereo-p150) | rectified stereo pair, 480 x 640 -> disparity map (general, not medical) | stereo | Runs on p150a | [FAIL](https://github.com/1c99/fast-foundationstereo-p150/blob/main/docs/ACCURACY.md) | 27 PASS, 1 FAIL | 7 PASS, 21 FAIL | 134.2 ms fast, 135.3 ms accurate per 480 x 640 pair (traced) |
 | [`qwen4`](https://github.com/1c99/qwen4-35b-a3b-p150) | text chat -> text (general LLM, not medical; text decoder only, context 2048) | llm | Runs on p150a | in progress | in progress | in progress | decode 10.8 tok/s; first token 472.9 ms (16-token prompt) |
 | [`cellgemma`](https://github.com/1c99/cellgemma-p150) | single cell + perturbation -> ranked genes and predicted expression | cell | Runs on p150a | in progress | in progress | in progress | decode 43.9 ms/token fast, 48.4 accurate |
 
 Measured on one p150a in the WAVEFIVE test PC (AMD Ryzen 7 9700X, 64 GB DDR5, PCIe Gen5 x16, Ubuntu 24.04.5,
-tt-metal v0.81.0-rc1 `18b718f8`), batch 1 unless stated. Speed: 2026-12-10 to 2026-12-19. Accuracy check v2:
+tt-metal v0.81.0-rc1 `18b718f8`), batch 1 unless stated. Speed: 2026-12-10 to 2026-12-22. Accuracy check v2:
 2026-12-15 to 2026-12-17. `fast` and `accurate` are the two precision profiles of each port. Each port keeps the logs behind its numbers in
 `packaging/evidence/p150/wavefive-r7-9700x/`. H-optimus-0 ran stand-in
 weights of the same architecture, because its weights are gated. The accuracy check v2 columns give each port's
@@ -107,7 +107,11 @@ reference was recomputed on the WAVEFIVE test PC.
 - MedGemma 2's `accurate` is not a bf16 profile: to fit the 26B model on one card, both profiles store the expert,
   attention and MLP weights in an 8-bit block format or smaller. Its verdict is the first complete run. Its page also
   gives a later, separate measurement of the fixed `accurate` profile (still FAIL, 39 of 64 rows pass), which does
-  not replace the verdict.
+  not replace the verdict. After that, a defect was found in its fp32 CPU reference (2026-12-23). Port v0.2.1 ships
+  a separate re-score of the saved device outputs with corrected references: the first run gives FAIL, 28 of 64 rows
+  pass (on record: 29 of 64), and the later measurement FAIL, 36 of 64 (on record: 39 of 64). Both re-scores are
+  PARTIAL: the 8 rows of one sample cannot be re-scored. The recorded results stay as they are
+  ([details](https://github.com/1c99/medgemma-2-p150/blob/main/docs/ACCURACY.md#reference-defect-found-after-the-release)).
 
 [docs/VALIDATION.md](docs/VALIDATION.md) explains the method. Each port's `docs/ACCURACY.md` lists every row with its
 numbers and links its evidence.
@@ -138,7 +142,7 @@ Cite the upstream model you use; each port's README gives its reference. To cite
   author  = {1c99},
   title   = {tt-med: medical AI models on Tenstorrent Blackhole p150a},
   year    = {2026},
-  version = {0.6.1},
+  version = {0.6.2},
   url     = {https://github.com/1c99/tt-med}
 }
 ```

@@ -96,7 +96,8 @@ def _row(e: ModelEntry, state: str) -> dict:
            "domain": e.domain, "speed": e.speed,
            "evidence": f"{e.port}/{e.evidence}" if e.evidence else None, "blocked_on": e.blocked_on,
            "profiles": list(info.profiles), "default_profile": info.default_profile,
-           "backends": sorted(e.load.backends), "checker": info.checker, "weights": info.weights, "port": e.port}
+           "backends": sorted(e.load.backends), "checker": info.checker, "weights": info.weights, "port": e.port,
+           "hf_package": f"https://huggingface.co/{e.hf_package}" if e.hf_package else None}
     if state == "published":
         row |= {"parity": e.parity, "headline": e.headline, "gaps": list(e.gaps)}
     elif e.accuracy is None:

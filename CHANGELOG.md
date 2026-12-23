@@ -6,6 +6,28 @@ All notable changes to tt-med are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-24
+
+### Added
+
+- `hf_package` in the registry: the port's tt-model container package on the Hugging Face Hub (always
+  `1c99/<port>`), shown by `tt-med info` as a URL. Set for the 8 packages on the Hub: `totalseg`, `nnunet-resenc`,
+  `rad-dino`, `midnight`, `gr00t-h`, `cosmos-h-dreams`, `fast-foundationstereo` and `medgemma-2`
+  (`1c99/medgemma-2-p150`, port v0.2.1).
+
+### Changed
+
+- MedGemma 2: the README gives the corrected-reference re-score that medgemma-2-p150 0.2.1 ships, a
+  separate result next to the one on record. A defect in the fp32 CPU reference (`embed_scale` left in bf16) was
+  found on 2026-12-23. Re-scored with corrected references, the first run gives FAIL, 28 of 64 rows pass (on
+  record: 29 of 64), and the later measurement of the fixed `accurate` profile FAIL, 36 of 64 (on record: 39 of
+  64); both PARTIAL, as the 8 rows of one sample cannot be re-scored. The verdict and the row counts in the model
+  table stay the first run's.
+- Fast-FoundationStereo speed cell: 134.2 ms `fast`, 135.3 ms `accurate` per traced 480 x 640 pair, measured on
+  2026-12-22, from the three more custom kernels that fast-foundationstereo-p150 0.3.0 ships (181.8 and 183.0 ms
+  before them). Its accuracy check v2 verdict stays the first run's.
+- The speed dates under the model table now run to 2026-12-22.
+
 ## [0.6.1] - 2026-12-20
 
 ### Changed
