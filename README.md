@@ -42,7 +42,7 @@ Run medical AI models on a Tenstorrent Blackhole p150a from one command line.
 | [`qwen4`](https://github.com/1c99/qwen4-35b-a3b-p150) | text chat -> text (general LLM, not medical; text decoder only, context 2048) | llm | Runs on p150a | in progress | in progress | in progress | decode 10.8 tok/s; first token 472.9 ms (16-token prompt) |
 | [`cellgemma`](https://github.com/1c99/cellgemma-p150) | single cell + perturbation -> ranked genes and predicted expression | cell | Runs on p150a | in progress | in progress | in progress | decode 43.9 ms/token fast, 48.4 accurate |
 
-Measured on one p150a in the WAVEFIVE test PC (AMD Ryzen 7 9700X, 64 GB DDR5, PCIe Gen5 x16, Ubuntu 24.04.5,
+Measured on one p150a in the test PC (AMD Ryzen 7 9700X, 64 GB DDR5, PCIe Gen5 x16, Ubuntu 24.04.5,
 tt-metal v0.81.0-rc1 `18b718f8`), batch 1 unless stated. Speed: 2026-12-10 to 2026-12-22. Accuracy check v2:
 2026-12-15 to 2026-12-17. `fast` and `accurate` are the two precision profiles of each port. Each port keeps the logs behind its numbers in
 `packaging/evidence/p150/wavefive-r7-9700x/`. H-optimus-0 ran stand-in
@@ -92,7 +92,7 @@ the answer naturally moves at bf16 precision. A row passes when the p150a's dist
 `e_ref` plus a small floor. The rule, the factor and the floors were fixed before anything was measured
 ([pre-registration](docs/GATES_V2_PREREG.md)). An [addendum](docs/GATES_V2_1_ADDENDUM.md) of 2026-12-16 added two
 rules. It changed no constant and re-scored no result, and it discloses two ports measured before it. Every
-reference was recomputed on the WAVEFIVE test PC.
+reference was recomputed on the test PC.
 
 - A port is FAIL if any of its rows fails, and every row is published as measured.
 - Several ports store `fast` weights in bfp8, which is less precise than bf16 by design. Their `fast` misses are

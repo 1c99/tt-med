@@ -6,6 +6,8 @@ All notable changes to tt-med are listed here. The format follows
 
 ## [Unreleased]
 
+- Docs wording only: the machine the numbers were measured on is now called "the test PC". No code, number or link changed.
+
 ## [0.6.2] - 2026-12-24
 
 ### Added
@@ -42,7 +44,7 @@ All notable changes to tt-med are listed here. The format follows
   ms `accurate`, with the swept conv3d output blocks that nnunet-resenc-p150 0.2.3 ships (527.0 and 535.0 ms
   before them). Every device output is bit-identical.
 - The speed dates under the model table now run to 2026-12-19.
-- CI installs `torch==2.11.0` and `torchvision==0.26.0` (CPU wheels), the versions of the WAVEFIVE reference
+- CI installs `torch==2.11.0` and `torchvision==0.26.0` (CPU wheels), the versions of the test PC's reference
   environment and tt-metal `18b718f8`, instead of the newest wheels.
 
 ## [0.6.0] - 2026-12-18
