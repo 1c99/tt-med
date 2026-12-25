@@ -44,4 +44,4 @@ def test_baselines_equal_the_committed_evidence(port_suites):
                 row = base[b.key(m)]
                 assert (row["value"], row["unit"], row["better"], row["n"]) == (value, m.unit, m.better, m.n), \
                     f"{s.port}: {b.key(m)}"
-                assert "wavefive-r7-9700x" in m.evidence, f"{s.port}: {b.key(m)} must come from the WAVEFIVE evidence"
+                assert "wavefive-r7-9700x" in m.evidence, f"{s.port}: {b.key(m)} must come from the test PC's evidence"

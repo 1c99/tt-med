@@ -148,7 +148,7 @@ def test_outputs_carry_no_home_or_hostname(tmp_path, monkeypatch):
         Path(xml).write_text(junit([("m.test_e2e_device", "test_ok", "failed")]).replace('"h"', '"secret-box"')
                              .replace('message="boom"', f'message="at {home}/tt-metal/x.cpp on secret-box"'))
         return 1
-    ci_device.run_ci([suite], tmp_path / "out", None, "wavefive", run=run, metal=PINNED)
+    ci_device.run_ci([suite], tmp_path / "out", None, "test-pc", run=run, metal=PINNED)
     for f in (tmp_path / "out").rglob("*"):
         if f.is_file():
             text = f.read_text()
@@ -221,7 +221,7 @@ def bench_port(tmp_path, seed=True):
     repo = make_port(tmp_path, bench_runs=BENCH, evidence={"ev/speed.json": json.dumps({"rows": ROWS})})
     suite = load_suite(repo)
     if seed:
-        bench.seed_baselines([suite], "wavefive")
+        bench.seed_baselines([suite], "test-pc")
     return suite
 
 
@@ -267,7 +267,7 @@ def test_aa_run_records_the_floor_and_a_noisy_metric_fails(tmp_path):
     bench.record_floor([suite], s)
     base = json.loads((suite.repo / BASELINE_FILE).read_text())["metrics"]["fast/b1_p50"]
     assert base["aa_noise"]["spread"] == m["fast/b1_p50"]["aa_spread"] and base["value"] == 20.0
-    bench.seed_baselines([suite], "wavefive")  # re-seeding keeps the floor
+    bench.seed_baselines([suite], "test-pc")  # re-seeding keeps the floor
     assert json.loads((suite.repo / BASELINE_FILE).read_text())["metrics"]["fast/b1_p50"]["aa_noise"]
     noisy = run_b(tmp_path, suite, [1.0, 1.3], repeat=2)
     assert "NOISY" in {x["verdict"] for x in noisy["ports"]["demo-p150"]["metrics"]}

@@ -1,7 +1,7 @@
 """tt-med preflight: is this host ready to run the ports on a Tenstorrent p150?
 
 Each check reads the host through a Host object, so the tests replace it with a fake. Expected values are the ones
-every published device number was measured with (the WAVEFIVE test PC). A different value is a WARN, not a FAIL:
+every published device number was measured with (the test PC). A different value is a WARN, not a FAIL:
 it may work, it is just not what was measured. FAIL means the tt backend cannot run. Nothing here opens the card.
 """
 from __future__ import annotations

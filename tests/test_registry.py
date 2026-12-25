@@ -132,7 +132,7 @@ def test_every_port_with_a_card_has_a_registry_entry(ports_root):
     assert carded <= {e.port for e in load_registry().values()}
 
 
-def test_every_evidence_pointer_is_the_wavefive_evidence():
+def test_every_evidence_pointer_is_the_test_pc_evidence():
     for key, e in load_registry().items():
         assert e.evidence and e.evidence.startswith("packaging/evidence/p150/wavefive-r7-9700x/"), key
 
