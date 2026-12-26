@@ -100,6 +100,11 @@ def _row(e: ModelEntry, state: str) -> dict:
            "hf_package": f"https://huggingface.co/{e.hf_package}" if e.hf_package else None}
     if state == "published":
         row |= {"parity": e.parity, "headline": e.headline, "gaps": list(e.gaps)}
+    elif e.v2_record is not None:
+        r = e.v2_record
+        row["validation"] = (f"Accuracy check v2: scored {r.scored}, {r.verdict} ({r.passed} of {r.total} rows), "
+                             "results not published yet.")
+        row["v2_record"] = {"verdict": r.verdict, "scored": r.scored, "passed": r.passed, "total": r.total}
     elif e.accuracy is None:
         row["validation"] = "Accuracy validation results: coming soon."
     if e.accuracy is not None:   # accuracy check v2, published per entry
@@ -153,9 +158,9 @@ def _list(reg: dict[str, ModelEntry], as_json: bool, as_markdown: bool = False) 
     else:
         print("\n* default profile. status: what ran on one Blackhole p150a (stand-in weights: same architecture, not\n"
               "the model's weights; in progress: listed, not runnable in tt-med). accuracy v2: the port verdict of\n"
-              "accuracy check v2 where its results are published (docs/VALIDATION.md); for the other models,\n"
-              "accuracy validation results: coming soon. 'tt-med info --model <name>' gives the evidence path, the\n"
-              "speed and the accuracy rows per profile.")
+              "accuracy check v2 (docs/VALIDATION.md); 'not published' marks a scored result whose rows are not\n"
+              "public yet. 'tt-med info --model <name>' gives the evidence path, the speed and the accuracy rows\n"
+              "per profile.")
     print(NOTICE)
     return 0
 

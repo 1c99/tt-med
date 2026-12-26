@@ -16,7 +16,8 @@
 # validation (top level) stays coming-soon. An entry with validation: published shows its accuracy check v2 result
 # (accuracy: the port verdict and the row counts per profile, copied from the port's cleanroom-v2/results.json, or
 # its results.tt-med.json (the same rows in tt-med's schema) when the port ships one, by scripts/sync_accuracy.py,
-# which a test checks); every other entry reads "in progress".
+# which a test checks). v2_record (per entry): a result that was scored but whose rows are not published: verdict,
+# day scored, and rows passing out of all rows. An entry with neither reads "in progress".
 # speed: the short speed cell of the README model table, every number read from the port's test PC evidence.
 validation: coming-soon
 models:
@@ -340,6 +341,7 @@ models:
     status: runs-on-p150
     speed: "decode 10.8 tok/s; first token 472.9 ms (16-token prompt)"
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    v2_record: {verdict: FAIL, scored: "2026-12-17", passed: 8, total: 12}
   - key: cellgemma
     port: cellgemma-p150
     task: cell
@@ -349,6 +351,7 @@ models:
     status: runs-on-p150
     speed: "decode 43.9 ms/token fast, 48.4 accurate"
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    v2_record: {verdict: FAIL, scored: "2026-12-17", passed: 25, total: 50}
     blocked_on: >-
       tt-med has no adapter for its predict call (cell + perturbation in, ranked genes and expression out); use the
       port's own API or server. tt-bio (moritztng/tt-bio) also serves CellGemma

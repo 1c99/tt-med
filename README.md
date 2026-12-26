@@ -39,17 +39,17 @@ Run medical AI models on a Tenstorrent Blackhole p150a from one command line.
 | [`gr00t-h`](https://github.com/1c99/gr00t-h-p150) | surgical robot camera frame + state + instruction -> 50-step action chunk (ucb_dvrk) | policy | Runs on p150a | [PASS](https://github.com/1c99/gr00t-h-p150/blob/main/docs/ACCURACY.md) | 12 PASS | 12 PASS | 65.5 ms fast, 68.8 accurate per action chunk (trace replay) |
 | [`cosmos-h-dreams`](https://github.com/1c99/cosmos-h-dreams-p150) | surgical start frame (512 x 288) + robot actions -> generated video frames | worldmodel | Runs on p150a | [PASS](https://github.com/1c99/cosmos-h-dreams-p150/blob/main/docs/ACCURACY.md) | 6 PASS | 6 PASS | 8.3 frames/s fast, 8.0 accurate |
 | [`fast-foundationstereo`](https://github.com/1c99/fast-foundationstereo-p150) | rectified stereo pair, 480 x 640 -> disparity map (general, not medical) | stereo | Runs on p150a | [FAIL](https://github.com/1c99/fast-foundationstereo-p150/blob/main/docs/ACCURACY.md) | 27 PASS, 1 FAIL | 7 PASS, 21 FAIL | 134.2 ms fast, 135.3 ms accurate per 480 x 640 pair (traced) |
-| [`qwen4`](https://github.com/1c99/qwen4-35b-a3b-p150) | text chat -> text (general LLM, not medical; text decoder only, context 2048) | llm | Runs on p150a | in progress | in progress | in progress | decode 10.8 tok/s; first token 472.9 ms (16-token prompt) |
-| [`cellgemma`](https://github.com/1c99/cellgemma-p150) | single cell + perturbation -> ranked genes and predicted expression | cell | Runs on p150a | in progress | in progress | in progress | decode 43.9 ms/token fast, 48.4 accurate |
+| [`qwen4`](https://github.com/1c99/qwen4-35b-a3b-p150) | text chat -> text (general LLM, not medical; text decoder only, context 2048) | llm | Runs on p150a | FAIL (8 of 12 rows), results not published yet | not published | not published | decode 10.8 tok/s; first token 472.9 ms (16-token prompt) |
+| [`cellgemma`](https://github.com/1c99/cellgemma-p150) | single cell + perturbation -> ranked genes and predicted expression | cell | Runs on p150a | FAIL (25 of 50 rows), results not published yet | not published | not published | decode 43.9 ms/token fast, 48.4 accurate |
 
 Measured on one p150a in the test PC (AMD Ryzen 7 9700X, 64 GB DDR5, PCIe Gen5 x16, Ubuntu 24.04.5,
 tt-metal v0.81.0-rc1 `18b718f8`), batch 1 unless stated. Speed: 2026-12-10 to 2026-12-26. Accuracy check v2:
 2026-12-15 to 2026-12-17. `fast` and `accurate` are the two precision profiles of each port. Each port keeps the logs behind its numbers in
 `packaging/evidence/p150/wavefive-r7-9700x/`. H-optimus-0 ran stand-in
 weights of the same architecture, because its weights are gated. The accuracy check v2 columns give each port's
-verdict, linked to its page with every row, and its rows per profile ([Validation](#validation)); "in progress" means
-its results are not published yet. Qwen4 and CellGemma, which read "in progress", were scored on 2026-12-17 and both
-are FAIL (Qwen4 8 of 12 rows pass, CellGemma 25 of 50).
+verdict, linked to its page with every row, and its rows per profile ([Validation](#validation)). Qwen4 and CellGemma
+were scored on 2026-12-17 and both are FAIL (Qwen4 8 of 12 rows pass, CellGemma 25 of 50); their rows are not published
+yet.
 
 The MedSAM and RAD-DINO speed cells are from their v0.3.0 releases, measured on 2026-12-26 while one background job
 ran on the host (for MedSAM, one using about one core); each port lists the load of every run. v0.3.0 computes at

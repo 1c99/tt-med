@@ -104,7 +104,8 @@ def _reg():
         {**base, "key": "wm", "import": "x:Y", "task": "worldmodel", "adapter": "worldmodel_rollout",
          "sample": "s.json"},
         {**base, "key": "llm", "import": "x:Y", "task": "llm", "adapter": "llm_chat", "domain": "general",
-         "load": {"kind": "open", "backends": {"tt": None}}},
+         "load": {"kind": "open", "backends": {"tt": None}},
+         "v2_record": {"verdict": "FAIL", "scored": "2026-12-17", "passed": 8, "total": 12}},
         {**base, "key": "pub", "import": "x:Y", "task": "embed", "adapter": "embed_image", "sample": "s.png",
          "validation": "published", "accuracy": {"verdict": "FAIL", "scored": "2026-12-15",
                                                  "results": "packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json",
@@ -375,7 +376,8 @@ def test_list_prints_every_model_with_status_and_no_host_path(run):
 
 def test_v2_accuracy_shows_only_for_published_entries(run):
     """Release v0.2: the accuracy check v2 result shows on an entry with validation: published, in list --json, info,
-    the text list and the README table; every other entry reads "in progress" and keeps the coming-soon note."""
+    the text list and the README table; a scored entry whose rows are not published (v2_record) shows its verdict and
+    pass count; an entry with neither reads "in progress" and keeps the coming-soon note."""
     by = {r["model"]: r for r in json.loads(run("list", "--json")[1])}
     assert by["pub"]["accuracy"] == {"check": "v2", "verdict": "FAIL", "scored": "2026-12-15",
                                      "results": "p/packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json",
@@ -394,6 +396,12 @@ def test_v2_accuracy_shows_only_for_published_entries(run):
     pub = next(ln for ln in table if "`pub`" in ln)
     assert "| Runs on p150a | [FAIL](https://github.com/1c99/" in pub and "/blob/main/docs/ACCURACY.md) | 9 PASS | 7 PASS, 2 FAIL |" in pub
     assert "| in progress | in progress | in progress |" in next(ln for ln in table if "`emb`" in ln)
+    unpublished = "FAIL (8 of 12 rows), results not published yet"
+    assert f"| {unpublished} | not published | not published |" in next(ln for ln in table if "`llm`" in ln)
+    assert unpublished in next(ln for ln in text if ln.startswith("llm "))
+    assert by["llm"]["v2_record"] == {"verdict": "FAIL", "scored": "2026-12-17", "passed": 8, "total": 12}
+    assert "accuracy" not in by["llm"] and unpublished in by["llm"]["validation"]
+    assert "coming soon" not in by["llm"]["validation"]
 
 
 def test_list_shows_verdicts_and_gaps_only_once_validation_is_published(run, monkeypatch):
@@ -500,12 +508,11 @@ def test_list_table_on_the_shipped_registry(ports_root, capsys):
     for ln in table:
         key = ln.split()[0]
         verdict = re.search(r"\b(PASS|FAIL|NO-DATA|INCONCLUSIVE)\b", ln)
-        if reg[key].accuracy is None:
-            assert verdict is None and "in progress" in ln, ln
-        else:
-            assert verdict and verdict.group(1) == reg[key].accuracy.verdict, ln
+        result = reg[key].accuracy or reg[key].v2_record
+        assert result and verdict and verdict.group(1) == result.verdict, ln   # every shipped entry has been scored
+        assert ("not published" in ln) == (reg[key].accuracy is None) and "in progress" not in ln, ln
     assert {e.key for e in reg.values() if e.status == "in-progress"} == set()
-    assert "research use only" in out.lower() and "accuracy validation results: coming" in out
+    assert "research use only" in out.lower() and "'not published' marks a scored result" in out
     assert "simulator only" not in out.lower()
 
 

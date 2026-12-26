@@ -37,7 +37,8 @@ V2_RESULTS = "packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.jso
 # A port whose own runner writes another schema to results.json also ships the same rows, not re-scored, in tt-med's
 # schema here; tt-med reads it when the port has it.
 V2_RESULTS_TT_MED = "packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.tt-med.json"
-IN_PROGRESS = "in progress"
+IN_PROGRESS = "in progress"      # no accuracy check v2 result at all
+UNPUBLISHED = "not published"    # scored (v2_record), but the rows are not public
 DOMAINS = ("medical", "general")
 LOAD_KINDS = ("from_pretrained", "init", "open")
 REQUIRED = ("key", "port", "task", "modality", "licence", "licence_url", "status")
@@ -61,6 +62,34 @@ class Accuracy:
     def cell(self, profile: str) -> str:
         c = self.counts.get(profile) or {}
         return ", ".join(f"{c[v]} {v}" for v in V2_VERDICTS if c.get(v)) or "no rows"
+
+
+@dataclass(frozen=True)
+class V2Record:
+    """An accuracy check v2 result whose rows are not published: the port verdict on record, the day it was scored
+    and how many of its rows pass. A FAIL is shown as a FAIL whether or not the rows are public."""
+    verdict: str
+    scored: str
+    passed: int
+    total: int
+
+
+def _v2_record(raw: dict, where: str) -> V2Record | None:
+    rec = raw.get("v2_record")
+    if rec is None:
+        return None
+    if raw.get("validation") == "published":
+        raise RegistryError(f"{where}: v2_record is for a result whose rows are not published")
+    if not isinstance(rec, dict) or set(rec) != {"verdict", "scored", "passed", "total"}:
+        raise RegistryError(f"{where}: v2_record needs exactly verdict, scored, passed and total")
+    verdict, passed, total = rec["verdict"], rec["passed"], rec["total"]
+    if not (isinstance(passed, int) and isinstance(total, int) and 0 <= passed <= total and total > 0):
+        raise RegistryError(f"{where}: v2_record needs integers 0 <= passed <= total, total > 0")
+    if verdict not in V2_VERDICTS[:4] or (verdict == "FAIL" and passed == total) or not str(rec["scored"] or "").strip():
+        raise RegistryError(f"{where}: v2_record verdict {verdict!r} does not fit {passed} of {total} rows")
+    if raw["status"] not in NEEDS_EVIDENCE:
+        raise RegistryError(f"{where}: an accuracy result needs a status that ran on the card")
+    return V2Record(verdict=verdict, scored=str(rec["scored"]), passed=passed, total=total)
 
 
 def v2_results(port: Path) -> str:
@@ -153,6 +182,7 @@ class ModelEntry:
     speed: str | None = None
     gates: tuple[int, int] | None = None  # (passed, total) frozen gates on the p150a
     accuracy: Accuracy | None = None  # accuracy check v2, present only when the entry's validation is published
+    v2_record: V2Record | None = None  # accuracy check v2 scored, rows not published
     hf_package: str | None = None  # the port's container package on the Hugging Face Hub: 1c99/<port>
 
     @property
@@ -208,7 +238,8 @@ def _entry(raw: dict) -> ModelEntry:
                       parity=str(raw.get("parity") or "not rated"), aliases=tuple(raw.get("aliases") or ()),
                       options=dict(raw.get("options") or {}), load=_load(raw.get("load") or {}, where),
                       card_licence_override=raw.get("card_licence_override"), speed=raw.get("speed"),
-                      gates=_gates(raw.get("gates"), where), accuracy=_accuracy(raw, where), hf_package=hf)
+                      gates=_gates(raw.get("gates"), where), accuracy=_accuracy(raw, where),
+                      v2_record=_v2_record(raw, where), hf_package=hf)
 
 
 def _gates(raw, where: str) -> tuple[int, int] | None:
@@ -269,10 +300,14 @@ def public_label(e: ModelEntry, state: str | None = None) -> str:
 
 
 def accuracy_cells(e: ModelEntry) -> tuple[str, str, str]:
-    """The README table's accuracy check v2 cells: port verdict, accurate rows, fast rows; "in progress" for every
-    entry whose results are not published."""
+    """The README table's accuracy check v2 cells: port verdict, accurate rows, fast rows. A scored result whose rows
+    are not published shows its verdict and pass count; "in progress" only when there is no result."""
     if e.accuracy is None:
-        return IN_PROGRESS, IN_PROGRESS, IN_PROGRESS
+        r = e.v2_record
+        if r is None:
+            return IN_PROGRESS, IN_PROGRESS, IN_PROGRESS
+        return (f"{r.verdict} ({r.passed} of {r.total} rows), results not published yet",
+                UNPUBLISHED, UNPUBLISHED)
     return e.accuracy.verdict, e.accuracy.cell("accurate"), e.accuracy.cell("fast")
 
 

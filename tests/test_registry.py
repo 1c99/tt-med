@@ -331,6 +331,47 @@ def test_sync_accuracy_finds_the_registry_current(ports_root):
     assert out.returncode == 0, out.stdout + out.stderr
 
 
+def test_every_shipped_entry_shows_its_scored_verdict():
+    reg = load_registry()
+    assert not [k for k, e in reg.items() if e.accuracy is None and e.v2_record is None]
+    assert {k: (e.v2_record.verdict, e.v2_record.passed, e.v2_record.total) for k, e in reg.items() if e.v2_record} == {
+        "qwen4": ("FAIL", 8, 12), "cellgemma": ("FAIL", 25, 50)}
+
+
+def test_unpublished_v2_records_equal_each_port_results(ports_root):
+    """A v2_record's verdict, date and pass count are the port's results.json, where the port folder has one (the
+    public port trees do not ship unpublished results)."""
+    import json
+    checked = 0
+    for e in load_registry().values():
+        f = ports_root / e.port / registry.v2_results(ports_root / e.port)
+        if e.v2_record is None or not f.is_file():
+            continue
+        res, r = json.loads(f.read_text()), e.v2_record
+        assert (res["port"], res["verdict"], res["scored"][:10]) == (e.port, r.verdict, r.scored), e.key
+        assert (sum(x["verdict"] == "PASS" for x in res["rows"]), len(res["rows"])) == (r.passed, r.total), e.key
+        checked += 1
+    if not checked:
+        pytest.skip("no unpublished results in the ports folder")
+
+
+@pytest.mark.parametrize("over, msg", [
+    ({"passed": 12}, "does not fit"), ({"passed": 13}, "integers"), ({"verdict": "NOPE"}, "does not fit"),
+    ({"scored": ""}, "does not fit"), ({"extra": 1}, "needs exactly"),
+])
+def test_a_v2_record_that_does_not_add_up_is_refused(over, msg):
+    rec = {"verdict": "FAIL", "scored": "2026-12-17", "passed": 8, "total": 12, **over}
+    with pytest.raises(RegistryError, match=msg):
+        load_registry(entries=[_entry(v2_record=rec)])
+
+
+def test_a_v2_record_and_published_rows_do_not_go_together():
+    e = _published()
+    e["v2_record"] = {"verdict": "FAIL", "scored": "2026-12-17", "passed": 8, "total": 12}
+    with pytest.raises(RegistryError, match="not published"):
+        load_registry(entries=[e])
+
+
 def test_hf_package_is_the_ports_own_package():
     e = load_registry(entries=[_entry(hf_package="1c99/m-p150")])["m"]
     assert e.hf_package == "1c99/m-p150"

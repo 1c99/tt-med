@@ -62,7 +62,7 @@ weights. The cause is not established.
 
 ## Results
 
-The README model table gives the verdict and the rows per profile of each port whose results are published; every
-row with its numbers is in that port's `docs/ACCURACY.md`. Qwen4 and CellGemma read "in progress" there because their
-results are not published yet, not because the check is still running: both were scored on 2026-12-17 and both are
-FAIL (8 of 12 rows pass for Qwen4, 25 of 50 for CellGemma).
+The README model table gives each port's verdict. For a port whose results are published it also gives the rows per
+profile, and every row with its numbers is in that port's `docs/ACCURACY.md`. Qwen4 and CellGemma were scored on
+2026-12-17 and both are FAIL (8 of 12 rows pass for Qwen4, 25 of 50 for CellGemma); their results are not published
+yet.
