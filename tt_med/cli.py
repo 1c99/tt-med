@@ -102,8 +102,7 @@ def _row(e: ModelEntry, state: str) -> dict:
         row |= {"parity": e.parity, "headline": e.headline, "gaps": list(e.gaps)}
     elif e.v2_record is not None:
         r = e.v2_record
-        row["validation"] = (f"Accuracy check v2: scored {r.scored}, {r.verdict} ({r.passed} of {r.total} rows), "
-                             "results not published yet.")
+        row["validation"] = f"Accuracy check v2: scored {r.scored}, {r.said}, results not published yet."
         row["v2_record"] = {"verdict": r.verdict, "scored": r.scored, "passed": r.passed, "total": r.total}
     elif e.accuracy is None:
         row["validation"] = "Accuracy validation results: coming soon."

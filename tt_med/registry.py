@@ -73,6 +73,12 @@ class V2Record:
     passed: int
     total: int
 
+    @property
+    def said(self) -> str:
+        """The result in words that cannot be read the wrong way round: how many rows pass, how many fail."""
+        fails = f" ({self.total - self.passed} fail)" if self.verdict == "FAIL" else ""
+        return f"{self.verdict}: {self.passed} of {self.total} rows pass{fails}"
+
 
 def _v2_record(raw: dict, where: str) -> V2Record | None:
     rec = raw.get("v2_record")
@@ -306,7 +312,7 @@ def accuracy_cells(e: ModelEntry) -> tuple[str, str, str]:
         r = e.v2_record
         if r is None:
             return IN_PROGRESS, IN_PROGRESS, IN_PROGRESS
-        return (f"{r.verdict} ({r.passed} of {r.total} rows), results not published yet",
+        return (f"{r.said}, results not published yet",
                 UNPUBLISHED, UNPUBLISHED)
     return e.accuracy.verdict, e.accuracy.cell("accurate"), e.accuracy.cell("fast")
 

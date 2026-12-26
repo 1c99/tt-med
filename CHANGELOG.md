@@ -11,7 +11,7 @@ All notable changes to tt-med are listed here. The format follows
   and 14.3 ms (they read 169.6 ms and 13.1 ms, from earlier releases), and the pages now say that Qwen4 and CellGemma,
   whose results are not published yet, are both FAIL in accuracy check v2 (8 of 12 and 25 of 50 rows pass). Nothing was
   re-scored.
-- The model table, `tt-med list` and `tt-med info` show those two as "FAIL (n of m rows), results not published yet"
+- The model table, `tt-med list` and `tt-med info` show those two as "FAIL: n of m rows pass (k fail), results not published yet"
   instead of "in progress" (registry field `v2_record`; display only).
 
 ## [0.6.2] - 2026-12-24

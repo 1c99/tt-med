@@ -396,7 +396,7 @@ def test_v2_accuracy_shows_only_for_published_entries(run):
     pub = next(ln for ln in table if "`pub`" in ln)
     assert "| Runs on p150a | [FAIL](https://github.com/1c99/" in pub and "/blob/main/docs/ACCURACY.md) | 9 PASS | 7 PASS, 2 FAIL |" in pub
     assert "| in progress | in progress | in progress |" in next(ln for ln in table if "`emb`" in ln)
-    unpublished = "FAIL (8 of 12 rows), results not published yet"
+    unpublished = "FAIL: 8 of 12 rows pass (4 fail), results not published yet"
     assert f"| {unpublished} | not published | not published |" in next(ln for ln in table if "`llm`" in ln)
     assert unpublished in next(ln for ln in text if ln.startswith("llm "))
     assert by["llm"]["v2_record"] == {"verdict": "FAIL", "scored": "2026-12-17", "passed": 8, "total": 12}

@@ -350,6 +350,8 @@ def test_unpublished_v2_records_equal_each_port_results(ports_root):
         res, r = json.loads(f.read_text()), e.v2_record
         assert (res["port"], res["verdict"], res["scored"][:10]) == (e.port, r.verdict, r.scored), e.key
         assert (sum(x["verdict"] == "PASS" for x in res["rows"]), len(res["rows"])) == (r.passed, r.total), e.key
+        if r.verdict == "FAIL":   # the cell says "(n fail)": every row that does not pass is a FAIL
+            assert sum(x["verdict"] == "FAIL" for x in res["rows"]) == r.total - r.passed, e.key
         checked += 1
     if not checked:
         pytest.skip("no unpublished results in the ports folder")
