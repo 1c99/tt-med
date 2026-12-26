@@ -27,11 +27,11 @@ public. Each port's `results.json` records the commit of its run, and its `build
 
 - Every fp32 and bf16 reference was recomputed from scratch on the CPU of the test PC (AMD Ryzen 7 9700X),
   and every device row ran on its p150a. The evidence folders are named `cleanroom-v2` for this reason.
-- Each port ships `packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json` (every row with
+- Each port with published results ships `packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.json` (every row with
   `d_device`, `e_ref`, the bound and the verdict), the logs of the run and `eval/v2/reference_manifest.v2.json`
   (the sha256 of every reference; the reference tensors themselves are not shipped).
-- Each port's `docs/ACCURACY.md` and README are rendered from that `results.json`, and a check re-reads it before
-  release.
+- For those ports, `docs/ACCURACY.md` and the README are rendered from that `results.json`, and a check re-reads it
+  before release.
 
 ## Verdicts
 
@@ -62,5 +62,7 @@ weights. The cause is not established.
 
 ## Results
 
-The README model table gives each port's verdict and its rows per profile. Ports whose accuracy check v2 is still
-running read "in progress". Every row with its numbers is in the port's `docs/ACCURACY.md`.
+The README model table gives the verdict and the rows per profile of each port whose results are published; every
+row with its numbers is in that port's `docs/ACCURACY.md`. Qwen4 and CellGemma read "in progress" there because their
+results are not published yet, not because the check is still running: both were scored on 2026-12-17 and both are
+FAIL (8 of 12 rows pass for Qwen4, 25 of 50 for CellGemma).

@@ -26,11 +26,11 @@ Run medical AI models on a Tenstorrent Blackhole p150a from one command line.
 
 | model | modality | task | status | accuracy check v2 | `accurate` rows | `fast` rows | speed on p150a |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [`medsam`](https://github.com/1c99/medsam-p150) | CT / MR / X-ray 2D slice, box prompt | segment | Runs on p150a | [FAIL](https://github.com/1c99/medsam-p150/blob/main/docs/ACCURACY.md) | 11 PASS | 8 PASS, 3 FAIL | 169.6 ms per slice and box (fast; some fast rows miss the accuracy check) |
+| [`medsam`](https://github.com/1c99/medsam-p150) | CT / MR / X-ray 2D slice, box prompt | segment | Runs on p150a | [FAIL](https://github.com/1c99/medsam-p150/blob/main/docs/ACCURACY.md) | 11 PASS | 8 PASS, 3 FAIL | 179.6 ms per slice and box (fast, Python call, v0.3.0; the FAIL rows are from earlier settings) |
 | [`totalseg`](https://github.com/1c99/totalsegmentator-p150) | CT / MR 3D volume (NIfTI), 117 classes in total/default | segment | Runs on p150a | [PASS](https://github.com/1c99/totalsegmentator-p150/blob/main/docs/ACCURACY.md) | 18 PASS, 2 NO-DATA | 18 PASS, 2 NO-DATA | 916.2 ms fast, 855.6 ms accurate per served sample CT |
 | [`flexray`](https://github.com/1c99/flexray-p150) | chest / hand X-ray 2D image -> anatomy masks (256 x 256 canvas) | segment | Runs on p150a | [PASS](https://github.com/1c99/flexray-p150/blob/main/docs/ACCURACY.md) | 4 PASS | 4 PASS | 153.8 ms fast, 164.6 ms accurate per image |
 | [`nnunet-resenc`](https://github.com/1c99/nnunet-resenc-p150) | 3D NIfTI, one file per channel (msd-spleen CT, spider MR, isles2022 MR) | segment | Runs on p150a | [NO-DATA](https://github.com/1c99/nnunet-resenc-p150/blob/main/docs/ACCURACY.md) | 14 NO-DATA | 14 NO-DATA | 447.0 ms fast, 457.8 ms accurate per 80 x 256 x 256 tile; 21.6 s per spleen CT (accurate) |
-| [`rad-dino`](https://github.com/1c99/rad-dino-p150) | chest X-ray 2D image -> embedding | embed | Runs on p150a | [FAIL](https://github.com/1c99/rad-dino-p150/blob/main/docs/ACCURACY.md) | 9 PASS | 7 PASS, 2 FAIL | 13.1 ms per image (trace replay, fast; some fast rows miss the accuracy check) |
+| [`rad-dino`](https://github.com/1c99/rad-dino-p150) | chest X-ray 2D image -> embedding | embed | Runs on p150a | [FAIL](https://github.com/1c99/rad-dino-p150/blob/main/docs/ACCURACY.md) | 9 PASS | 7 PASS, 2 FAIL | 14.3 ms per image (trace replay, fast, v0.3.0; the FAIL rows are from earlier settings) |
 | [`h-optimus-0`](https://github.com/1c99/h-optimus-0-p150) | H&E pathology tile 224 x 224 -> embedding | embed | Runs on p150a (stand-in weights) | [FAIL](https://github.com/1c99/h-optimus-0-p150/blob/main/docs/ACCURACY.md) | 4 PASS, 2 FAIL, 3 NOT-GATED | 3 PASS, 3 FAIL, 3 NOT-GATED | 109.5 tiles/s fast, 89.9 accurate (batch 64) |
 | [`midnight`](https://github.com/1c99/midnight-p150) | H&E pathology tile 224 x 224 -> 3072-value embedding | embed | Runs on p150a | [PASS](https://github.com/1c99/midnight-p150/blob/main/docs/ACCURACY.md) | 9 PASS, 3 NOT-GATED | 9 PASS, 3 NOT-GATED | 101.7 tiles/s fast, 85.1 accurate (batch 64) |
 | [`medgemma`](https://github.com/1c99/medgemma-4b-p150) | 2D medical image + text prompt -> text | describe | Runs on p150a | [FAIL](https://github.com/1c99/medgemma-4b-p150/blob/main/docs/ACCURACY.md) | 1 PASS, 3 FAIL | 4 FAIL | decode 20.0 ms/token fast, 32.2 accurate |
@@ -43,12 +43,18 @@ Run medical AI models on a Tenstorrent Blackhole p150a from one command line.
 | [`cellgemma`](https://github.com/1c99/cellgemma-p150) | single cell + perturbation -> ranked genes and predicted expression | cell | Runs on p150a | in progress | in progress | in progress | decode 43.9 ms/token fast, 48.4 accurate |
 
 Measured on one p150a in the test PC (AMD Ryzen 7 9700X, 64 GB DDR5, PCIe Gen5 x16, Ubuntu 24.04.5,
-tt-metal v0.81.0-rc1 `18b718f8`), batch 1 unless stated. Speed: 2026-12-10 to 2026-12-22. Accuracy check v2:
+tt-metal v0.81.0-rc1 `18b718f8`), batch 1 unless stated. Speed: 2026-12-10 to 2026-12-26. Accuracy check v2:
 2026-12-15 to 2026-12-17. `fast` and `accurate` are the two precision profiles of each port. Each port keeps the logs behind its numbers in
 `packaging/evidence/p150/wavefive-r7-9700x/`. H-optimus-0 ran stand-in
 weights of the same architecture, because its weights are gated. The accuracy check v2 columns give each port's
 verdict, linked to its page with every row, and its rows per profile ([Validation](#validation)); "in progress" means
-its results are not published yet.
+its results are not published yet. Qwen4 and CellGemma, which read "in progress", were scored on 2026-12-17 and both
+are FAIL (Qwen4 8 of 12 rows pass, CellGemma 25 of 50).
+
+The MedSAM and RAD-DINO speed cells are from their v0.3.0 releases, measured on 2026-12-26 while one background job
+ran on the host (for MedSAM, one using about one core); each port lists the load of every run. v0.3.0 computes at
+higher precision than the settings that the accuracy columns scored on 2026-12-15, and is slower. The columns keep that
+first result; each port's page shows its later checks next to it.
 
 ## Quickstart
 
@@ -94,7 +100,8 @@ the answer naturally moves at bf16 precision. A row passes when the p150a's dist
 rules. It changed no constant and re-scored no result, and it discloses two ports measured before it. Every
 reference was recomputed on the test PC.
 
-- A port is FAIL if any of its rows fails, and every row is published as measured.
+- A port is FAIL if any of its rows fails. Published rows are as measured; the rows of Qwen4 and CellGemma are not
+  published yet.
 - Several ports store `fast` weights in bfp8, which is less precise than bf16 by design. Their `fast` misses are
   shown with their agreement with fp32. RAD-DINO and MedSAM default to `fast` in Python, so their speed rows are
   `fast` numbers.
@@ -113,8 +120,8 @@ reference was recomputed on the test PC.
   PARTIAL: the 8 rows of one sample cannot be re-scored. The recorded results stay as they are
   ([details](https://github.com/1c99/medgemma-2-p150/blob/main/docs/ACCURACY.md#reference-defect-found-after-the-release)).
 
-[docs/VALIDATION.md](docs/VALIDATION.md) explains the method. Each port's `docs/ACCURACY.md` lists every row with its
-numbers and links its evidence.
+[docs/VALIDATION.md](docs/VALIDATION.md) explains the method. Where a port's results are published, its
+`docs/ACCURACY.md` lists every row with its numbers and links its evidence.
 
 ## Limitations
 

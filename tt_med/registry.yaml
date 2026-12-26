@@ -34,7 +34,7 @@ models:
     sample: "code/tt_medsam/samples/spleen_10_z026.png"
     sample_licence: "CC-BY-SA 4.0 (Medical Segmentation Decathlon Task09_Spleen)"
     status: runs-on-p150
-    speed: "169.6 ms per slice and box (fast; some fast rows miss the accuracy check)"
+    speed: "179.6 ms per slice and box (fast, Python call, v0.3.0; the FAIL rows are from earlier settings)"
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
     validation: published
     accuracy:
@@ -124,7 +124,7 @@ models:
     sample: "code/tt_rad_dino/samples/cxr_normal.jpeg"
     sample_licence: "CC BY 4.0 (Kermany pediatric chest X-ray)"
     status: runs-on-p150
-    speed: "13.1 ms per image (trace replay, fast; some fast rows miss the accuracy check)"
+    speed: "14.3 ms per image (trace replay, fast, v0.3.0; the FAIL rows are from earlier settings)"
     hf_package: 1c99/rad-dino-p150
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
     validation: published

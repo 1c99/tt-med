@@ -7,6 +7,10 @@ All notable changes to tt-med are listed here. The format follows
 ## [Unreleased]
 
 - Docs wording only: the machine the numbers were measured on is now called "the test PC". No code, number or link changed.
+- Docs and registry text only, no code: the MedSAM and RAD-DINO speed cells now give their v0.3.0 releases, 179.6 ms
+  and 14.3 ms (they read 169.6 ms and 13.1 ms, from earlier releases), and the pages now say that Qwen4 and CellGemma,
+  whose results are not published yet, are both FAIL in accuracy check v2 (8 of 12 and 25 of 50 rows pass). Nothing was
+  re-scored.
 
 ## [0.6.2] - 2026-12-24
 
