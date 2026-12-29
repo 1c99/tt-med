@@ -9,7 +9,8 @@ from tt_med.registry import RegistryError, load_registry, public_label, validati
 
 PORT_DIRS = {"rad-dino-p150", "medsam-p150", "medgemma-4b-p150", "totalsegmentator-p150", "flexray-p150",
              "h-optimus-0-p150", "gr00t-h-p150", "cosmos-h-dreams-p150", "midnight-p150", "nnunet-resenc-p150",
-             "qwen4-35b-a3b-p150", "medgemma-2-p150", "cellgemma-p150", "fast-foundationstereo-p150"}
+             "qwen4-35b-a3b-p150", "medgemma-2-p150", "cellgemma-p150", "fast-foundationstereo-p150",
+             "nv-segment-ct-p150", "monai-pack-p150", "vsharp-p150", "medasr-p150"}
 
 
 def _entry(**over):
@@ -20,14 +21,20 @@ def _entry(**over):
     return e
 
 
+PORT_GATED = {"nv-segment-ct": ("PASS", "11 PASS, 2 NO-DATA"), "monai-swin-unetr": ("PASS", "6 PASS"),
+              "monai-retinanet-lung": ("PASS", "5 PASS"), "vsharp": ("NO-DATA", "8 PASS (M4Raw)"),
+              "medasr": ("PASS", "14 PASS")}
+
+
 def _keys(reg, **match):
     return {k for k, e in reg.items() if all(getattr(e, a) == v for a, v in match.items())}
 
 
-def test_shipped_registry_has_one_entry_per_port_and_a_medgemma_1_5_checkpoint():
+def test_shipped_registry_has_one_entry_per_checkpoint():
     reg = load_registry()
     assert {e.port for e in reg.values()} == PORT_DIRS
     assert [k for k, e in reg.items() if e.port == "medgemma-4b-p150"] == ["medgemma", "medgemma-1.5-4b"]
+    assert [k for k, e in reg.items() if e.port == "monai-pack-p150"] == ["monai-swin-unetr", "monai-retinanet-lung"]
 
 
 def test_shipped_registry_states_an_honest_status_per_model():
@@ -38,23 +45,24 @@ def test_shipped_registry_states_an_honest_status_per_model():
     assert _keys(reg, status="runs-on-p150-with-gaps") == {"medsam", "flexray", "medgemma-2", "cellgemma"}
     assert _keys(reg, status="stand-in-weights") == {"h-optimus-0"}
     assert _keys(reg, status="in-progress") == set()
-    assert {k for k, e in reg.items() if not e.runnable} == {"cellgemma", "fast-foundationstereo"}
+    assert {k for k, e in reg.items() if not e.runnable} == {"cellgemma", "fast-foundationstereo", *PORT_GATED}
 
 
 def test_shipped_registry_maps_each_port_to_a_task():
     reg = load_registry()
     assert {t: _keys(reg, task=t) for t in registry.TASKS} == {
-        "segment": {"medsam", "totalseg", "flexray", "nnunet-resenc"},
+        "segment": {"medsam", "totalseg", "flexray", "nnunet-resenc", "nv-segment-ct", "monai-swin-unetr"},
         "embed": {"rad-dino", "h-optimus-0", "midnight"},
         "describe": {"medgemma", "medgemma-1.5-4b", "medgemma-2"},
         "policy": {"gr00t-h"}, "worldmodel": {"cosmos-h-dreams"}, "llm": {"qwen4"}, "cell": {"cellgemma"},
-        "stereo": {"fast-foundationstereo"}}
+        "stereo": {"fast-foundationstereo"}, "detect": {"monai-retinanet-lung"}, "reconstruct": {"vsharp"},
+        "transcribe": {"medasr"}}
 
 
 def test_shipped_registry_tags_licence_and_domain():
     reg = load_registry()
     assert _keys(reg, noncommercial=True) == {"flexray"}
-    assert _keys(reg, gated=True) == {"medgemma", "medgemma-1.5-4b", "medgemma-2", "h-optimus-0"}
+    assert _keys(reg, gated=True) == {"medgemma", "medgemma-1.5-4b", "medgemma-2", "h-optimus-0", "medasr"}
     assert _keys(reg, domain="general") == {"qwen4", "fast-foundationstereo"}
 
 
@@ -333,7 +341,8 @@ def test_sync_accuracy_finds_the_registry_current(ports_root):
 
 def test_every_shipped_entry_shows_its_scored_verdict():
     reg = load_registry()
-    assert not [k for k, e in reg.items() if e.accuracy is None and e.v2_record is None]
+    assert not [k for k, e in reg.items() if e.accuracy is None and e.v2_record is None and e.port_gate is None]
+    assert {k: (e.port_gate.verdict, e.port_gate.rows) for k, e in reg.items() if e.port_gate} == PORT_GATED
     assert {k: (e.v2_record.verdict, e.v2_record.passed, e.v2_record.total) for k, e in reg.items() if e.v2_record} == {
         "qwen4": ("FAIL", 8, 12), "cellgemma": ("FAIL", 25, 50)}
 
@@ -389,3 +398,52 @@ def test_shipped_hf_packages_are_each_ports_own():
         "cosmos-h-dreams": "1c99/cosmos-h-dreams-p150", "fast-foundationstereo": "1c99/fast-foundationstereo-p150",
         "medgemma-2": "1c99/medgemma-2-p150"}
     assert all(e.hf_package == f"1c99/{e.port}" for e in reg.values() if e.hf_package)
+
+
+def _gated(**over):
+    g = {"verdict": "PASS", "scored": "2026-12-25", "results": [registry.EVIDENCE_DIR + "m3/r.json"],
+         "page": "docs/M3.md", "accurate": {"PASS": 3}}
+    g.update(over)
+    return _entry(port_gate=g)
+
+
+def test_a_port_gate_shows_its_note_with_its_verdict_and_no_fast_result():
+    e = load_registry(entries=[_gated(note="word error rate 0.47")])["m"]
+    assert registry.accuracy_cells(e) == ("PASS (word error rate 0.47)", "3 PASS", "no gate result")
+
+
+@pytest.mark.parametrize("over, msg", [
+    ({"accurate": {"PASS": 2, "FAIL": 1}}, "does not fit"),
+    ({"verdict": "NO-DATA"}, "does not fit"),
+    ({"verdict": "NO-DATA", "note": "n", "accurate": {"FAIL": 1}}, "does not fit"),
+    ({"accurate": {}}, "row counts"),
+    ({"results": ["eval/r.json"]}, "results"),
+    ({"page": ""}, "scored and page"),
+    ({"fast": {"PASS": 1}}, "port_gate needs"),
+])
+def test_a_port_gate_that_does_not_add_up_is_refused(over, msg):
+    with pytest.raises(RegistryError, match=msg):
+        load_registry(entries=[_gated(**over)])
+
+
+def test_port_gate_counts_equal_each_port_results(ports_root):
+    """A port_gate's row counts are the rows of the port's results files, and no row in them is left out."""
+    import json
+    from collections import Counter
+    checked = 0
+    for key, e in load_registry().items():
+        if e.port_gate is None or not (ports_root / e.port).is_dir():
+            continue
+        rows = []
+        for name in e.port_gate.results:
+            doc = json.loads((ports_root / e.port / name).read_text())
+            rows += doc["rows"] if "rows" in doc else doc["profiles"]["accurate"]
+        assert dict(Counter(r["verdict"] for r in rows)) == e.port_gate.accurate, key
+        checked += 1
+    if not checked:
+        pytest.skip("no port with its own gate in the ports folder")
+
+
+def test_readme_model_table_is_the_registry_table():
+    from tt_med.cli import markdown_table
+    assert markdown_table(load_registry()) in (Path(__file__).resolve().parents[1] / "README.md").read_text()

@@ -6,6 +6,13 @@ All notable changes to tt-med are listed here. The format follows
 
 ## [Unreleased]
 
+- Listed four more public medical ports: NV-Segment-CT (`nv-segment-ct`), the MONAI pack (`monai-swin-unetr`,
+  `monai-retinanet-lung`), vSHARP (`vsharp`) and MedASR (`medasr`). They have no tt-med adapter; run them through their
+  ports. New listed-only tasks: `detect`, `reconstruct`, `transcribe`.
+- Accuracy: NV-Segment-CT 11 rows PASS and 2 NO-DATA; Swin UNETR 6 PASS; RetinaNet 5 PASS with thin margins; vSHARP
+  NO-DATA in strict v2 (its M4Raw check passes 8 of 8, its fastMRI check has not run); MedASR 14 PASS, with a word error
+  rate of 0.47 on doctor-patient conversation. All are the `accurate` profile. Numbers are copied from each port's
+  public page. New registry field `port_gate` for a v2 gate that a port ran itself.
 - Docs wording only: the machine the numbers were measured on is now called "the test PC". No code, number or link changed.
 - Docs and registry text only, no code: the MedSAM and RAD-DINO speed cells now give their v0.3.0 releases, 179.6 ms
   and 14.3 ms (they read 169.6 ms and 13.1 ms, from earlier releases), and the pages now say that Qwen4 and CellGemma,

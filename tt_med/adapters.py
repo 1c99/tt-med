@@ -23,6 +23,9 @@ TASKS = {
     "llm": "text prompt -> text",
     "cell": "single-cell perturbation -> predicted expression",
     "stereo": "rectified stereo pair -> disparity map",
+    "detect": "CT volume -> lung nodule box proposals",
+    "reconstruct": "undersampled multi-coil k-space -> MRI image",
+    "transcribe": "speech audio -> text",
 }
 
 

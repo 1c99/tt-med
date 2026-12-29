@@ -40,8 +40,9 @@ before anything loads.
 | `llm` | none | `--prompt` (required), `--system`, `--max-new-tokens` | text, token counts |
 
 `--input sample` runs the shipped sample of the port. The `policy` and `worldmodel` samples are in exactly these
-request formats. A model without a tt-med adapter (today `cellgemma` and `fast-foundationstereo`) is listed but not
-run; `tt-med info` says why.
+request formats. A model without a tt-med adapter (today `cellgemma`, `fast-foundationstereo`, `nv-segment-ct`,
+`monai-swin-unetr`, `monai-retinanet-lung`, `vsharp` and `medasr`) is listed but not run; `tt-med info` says why.
+Their install and run commands are in each port's README.
 
 ## Where tt-med finds the ports
 
@@ -74,7 +75,7 @@ Weights are never in this repository or in the ports. Most ports download them f
 pinned revision and check them. `totalseg` downloads from the upstream TotalSegmentator releases. `qwen4` reads a
 local directory (`--weights-dir`).
 
-- **Gated** models (`medgemma`, `medgemma-1.5-4b`, `medgemma-2`, `h-optimus-0`) need a Hugging Face login that has
+- **Gated** models (`medgemma`, `medgemma-1.5-4b`, `medgemma-2`, `h-optimus-0`, `medasr`) need a Hugging Face login that has
   accepted the model's terms on its page (`HF_TOKEN` or a stored login).
 - `flexray` weights are CC-BY-NC-4.0, so use them for non-commercial research only.
 - `totalseg` downloads each variant's weights from the upstream TotalSegmentator GitHub releases on first use.
@@ -107,5 +108,6 @@ in cosmos-h-dreams, and two patches to tt-metal's Gemma 3 model files in medgemm
 MedSAM authors, the TotalSegmentator authors, the FleXray authors, Bioptimus (H-optimus-0), kaiko.ai (Midnight),
 MIC-DKFZ (nnU-Net), Google (MedGemma, Gemma, CellGemma), NVIDIA (GR00T-H, Cosmos-H-Dreams), the Qwen team (Qwen4,
 and the Qwen3-VL-2B config and tokenizer GR00T-H uses), Wan2.1, lightx2v and TAEHV (the Cosmos-H-Dreams video
-decoders), and timm (the DINOv2 stand-in weights for H-optimus-0). tt-metal and TTNN are Tenstorrent's
+decoders), timm (the DINOv2 stand-in weights for H-optimus-0), NVIDIA (VISTA3D), Project MONAI (the Model Zoo
+bundles), NKI-AI (DIRECT and vSHARP) and Google (MedASR). tt-metal and TTNN are Tenstorrent's
 (Apache-2.0).

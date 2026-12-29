@@ -39,6 +39,8 @@ V2_RESULTS = "packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.jso
 V2_RESULTS_TT_MED = "packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.tt-med.json"
 IN_PROGRESS = "in progress"      # no accuracy check v2 result at all
 UNPUBLISHED = "not published"    # scored (v2_record), but the rows are not public
+NO_GATE = "no gate result"       # a port_gate measured the accurate profile only
+EVIDENCE_DIR = "packaging/evidence/p150/wavefive-r7-9700x/"
 DOMAINS = ("medical", "general")
 LOAD_KINDS = ("from_pretrained", "init", "open")
 REQUIRED = ("key", "port", "task", "modality", "licence", "licence_url", "status")
@@ -62,6 +64,54 @@ class Accuracy:
     def cell(self, profile: str) -> str:
         c = self.counts.get(profile) or {}
         return ", ".join(f"{c[v]} {v}" for v in V2_VERDICTS if c.get(v)) or "no rows"
+
+
+@dataclass(frozen=True)
+class PortGate:
+    """A result of the v2 rule that a port ran as its own gate, so it is not in cleanroom-v2/results.json: the v2
+    verdict, the day it was scored, the port's results files, the page that shows the rows, and the accurate profile's
+    row counts. check names the check the rows belong to when the verdict is not theirs; note is what must be read
+    with the verdict."""
+    verdict: str
+    scored: str
+    results: tuple[str, ...]
+    page: str
+    accurate: dict  # {verdict: rows}
+    check: str = ""
+    note: str = ""
+
+    @property
+    def rows(self) -> str:
+        cell = ", ".join(f"{self.accurate[v]} {v}" for v in V2_VERDICTS if self.accurate.get(v))
+        return f"{cell} ({self.check})" if self.check else cell
+
+
+def _port_gate(raw: dict, where: str) -> PortGate | None:
+    gate = raw.get("port_gate")
+    if gate is None:
+        return None
+    if raw.get("validation") is not None or raw.get("v2_record") is not None:
+        raise RegistryError(f"{where}: port_gate does not go with validation or v2_record")
+    need = {"verdict", "scored", "results", "page", "accurate"}
+    if not isinstance(gate, dict) or not need <= set(gate) <= need | {"check", "note"}:
+        raise RegistryError(f"{where}: port_gate needs {sorted(need)}, and may have check and note")
+    results, counts = gate["results"], gate["accurate"]
+    if not isinstance(results, list) or not results or not all(
+            isinstance(r, str) and r.startswith(EVIDENCE_DIR) and r.endswith(".json") for r in results):
+        raise RegistryError(f"{where}: port_gate.results must list JSON files under {EVIDENCE_DIR}")
+    if not isinstance(counts, dict) or not counts or set(counts) - set(V2_VERDICTS) \
+            or not all(isinstance(n, int) and n > 0 for n in counts.values()):
+        raise RegistryError(f"{where}: port_gate.accurate must map verdicts {V2_VERDICTS} to row counts > 0")
+    verdict, note = gate["verdict"], str(gate.get("note") or "")
+    stricter = verdict == "NO-DATA" and note and not counts.get("FAIL")   # never a way to hide a FAIL
+    if verdict != port_verdict({"accurate": counts}) and not stricter:
+        raise RegistryError(f"{where}: port_gate verdict {verdict!r} does not fit its rows")
+    if not str(gate["scored"] or "").strip() or not str(gate["page"] or "").strip():
+        raise RegistryError(f"{where}: port_gate needs scored and page")
+    if raw["status"] not in NEEDS_EVIDENCE:
+        raise RegistryError(f"{where}: an accuracy result needs a status that ran on the card")
+    return PortGate(verdict=verdict, scored=str(gate["scored"]), results=tuple(results), page=gate["page"],
+                    accurate=dict(counts), check=str(gate.get("check") or ""), note=note)
 
 
 @dataclass(frozen=True)
@@ -189,6 +239,7 @@ class ModelEntry:
     gates: tuple[int, int] | None = None  # (passed, total) frozen gates on the p150a
     accuracy: Accuracy | None = None  # accuracy check v2, present only when the entry's validation is published
     v2_record: V2Record | None = None  # accuracy check v2 scored, rows not published
+    port_gate: PortGate | None = None  # the v2 rule run as the port's own gate
     hf_package: str | None = None  # the port's container package on the Hugging Face Hub: 1c99/<port>
 
     @property
@@ -245,7 +296,8 @@ def _entry(raw: dict) -> ModelEntry:
                       options=dict(raw.get("options") or {}), load=_load(raw.get("load") or {}, where),
                       card_licence_override=raw.get("card_licence_override"), speed=raw.get("speed"),
                       gates=_gates(raw.get("gates"), where), accuracy=_accuracy(raw, where),
-                      v2_record=_v2_record(raw, where), hf_package=hf)
+                      v2_record=_v2_record(raw, where), port_gate=_port_gate(raw, where),
+                      hf_package=hf)
 
 
 def _gates(raw, where: str) -> tuple[int, int] | None:
@@ -307,7 +359,11 @@ def public_label(e: ModelEntry, state: str | None = None) -> str:
 
 def accuracy_cells(e: ModelEntry) -> tuple[str, str, str]:
     """The README table's accuracy check v2 cells: port verdict, accurate rows, fast rows. A scored result whose rows
-    are not published shows its verdict and pass count; "in progress" only when there is no result."""
+    are not published shows its verdict and pass count; a port_gate shows its note with its verdict; "in progress"
+    only when there is no result."""
+    if e.port_gate is not None:
+        g = e.port_gate
+        return (f"{g.verdict} ({g.note})" if g.note else g.verdict), g.rows, NO_GATE
     if e.accuracy is None:
         r = e.v2_record
         if r is None:

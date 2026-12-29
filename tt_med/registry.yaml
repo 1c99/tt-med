@@ -18,6 +18,8 @@
 # its results.tt-med.json (the same rows in tt-med's schema) when the port ships one, by scripts/sync_accuracy.py,
 # which a test checks). v2_record (per entry): a result that was scored but whose rows are not published: verdict,
 # day scored, and rows passing out of all rows. An entry with neither reads "in progress".
+# port_gate: the v2 rule run as the port's own gate (no cleanroom-v2 folder): verdict, day scored, the port's results
+# files, the page with the rows, and the accurate profile's row counts, copied from those files; a test checks them.
 # speed: the short speed cell of the README model table, every number read from the port's test PC evidence.
 validation: coming-soon
 models:
@@ -355,3 +357,99 @@ models:
     blocked_on: >-
       tt-med has no adapter for its predict call (cell + perturbation in, ranked genes and expression out); use the
       port's own API or server. tt-bio (moritztng/tt-bio) also serves CellGemma
+  - key: nv-segment-ct
+    aliases: [vista3d]
+    port: nv-segment-ct-p150
+    task: segment
+    modality: "CT 3D volume -> 117 classes, or one structure from a click"
+    licence: "NVIDIA Open Model License (nvidia/NV-Segment-CT weights; research purposes, not for clinical usage)"
+    licence_url: "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/"
+    status: runs-on-p150
+    speed: "0.87 s end to end, 0.352 s device forward per 128^3 window (accurate)"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    port_gate:
+      verdict: PASS
+      scored: "2026-12-25"
+      results: [packaging/evidence/p150/wavefive-r7-9700x/m3/gate_result.json]
+      page: docs/M3.md
+      accurate: {PASS: 11, NO-DATA: 2}
+    blocked_on: >-
+      tt-med has no adapter for this port (it is called as separate functions, not one model class); use the port's
+      own Python API
+  - key: monai-swin-unetr
+    port: monai-pack-p150
+    task: segment
+    modality: "abdominal CT -> 13 organ masks"
+    licence: "Apache-2.0 (MONAI/swin_unetr_btcv_segmentation bundle; an example, not for diagnostic purposes)"
+    licence_url: "https://huggingface.co/MONAI/swin_unetr_btcv_segmentation"
+    status: runs-on-p150
+    speed: "176.7 ms end to end, 160.0 ms device forward per 96^3 tile (accurate)"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    port_gate:
+      verdict: PASS
+      scored: "2026-12-25"
+      results: [packaging/evidence/p150/wavefive-r7-9700x/m3/swin/result.json]
+      page: docs/M3.md
+      accurate: {PASS: 6}
+    blocked_on: >-
+      tt-med has no adapter for this port (its bundle preprocessing and inferer run outside the model class); use the
+      port's own Python API
+  - key: monai-retinanet-lung
+    port: monai-pack-p150
+    task: detect
+    modality: "chest CT -> lung nodule box proposals"
+    licence: "Apache-2.0 (MONAI/lung_nodule_ct_detection bundle; an example, not for diagnostic purposes)"
+    licence_url: "https://huggingface.co/MONAI/lung_nodule_ct_detection"
+    status: runs-on-p150
+    speed: "79.5 ms end to end, 62.7 ms device forward per 128 x 128 x 64 crop (accurate)"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    port_gate:
+      verdict: PASS
+      scored: "2026-12-25"
+      results: [packaging/evidence/p150/wavefive-r7-9700x/m3/lung/result.json]
+      page: docs/M3.md
+      accurate: {PASS: 5}
+      note: "thin margins: one row at 99.9 % of its bound, 3 rows pass only through the floor"
+    blocked_on: >-
+      tt-med has no adapter for its detection call (anchors, box decoding and NMS run in MONAI's detector on the
+      host); use the port's own Python API
+  - key: vsharp
+    port: vsharp-p150
+    task: reconstruct
+    modality: "undersampled multi-coil MRI k-space, one slice -> magnitude image"
+    licence: "Apache-2.0 tag on Hugging Face, no licence file (NKI-AI/direct-vsharp-multianatomy); training-data agreements not read"
+    licence_url: "https://huggingface.co/NKI-AI/direct-vsharp-multianatomy"
+    status: runs-on-p150
+    speed: "0.67 s and 1.43 s per slice in two runs on a loaded PC, load 11 and 36 (accurate)"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    port_gate:
+      verdict: NO-DATA
+      scored: "2026-12-25"
+      results: [packaging/evidence/p150/wavefive-r7-9700x/m4raw/rows.json]
+      page: docs/M3.md
+      accurate: {PASS: 8}
+      check: "M4Raw"
+      note: "strict v2; the fastMRI knee check, registered first, has not run; the separate M4Raw check is PASS, which is not a claim about image quality"
+    blocked_on: >-
+      tt-med has no adapter for its reconstruction call (k-space, mask and sensitivity estimate in, image out); use the
+      port's own scripts
+  - key: medasr
+    port: medasr-p150
+    task: transcribe
+    modality: "16 kHz mono English speech -> text (built for medical dictation)"
+    licence: "Health AI Developer Foundations Terms of Use (google/medasr; gated; research use only, not for clinical use)"
+    licence_url: "https://developers.google.com/health-ai-developer-foundations/terms"
+    gated: true
+    status: runs-on-p150
+    speed: "23.06 to 23.14 ms per 18.3 s segment, three rounds, all labelled not quiet (accurate)"
+    evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
+    port_gate:
+      verdict: PASS
+      scored: "2026-12-28"
+      results: [packaging/evidence/p150/wavefive-r7-9700x/rs/run-2026-12-28/data/score/device-1/attempt-1/rs_verdict.json]
+      page: README.md#validation
+      accurate: {PASS: 14}
+      note: "real speech; word error rate 0.47 on doctor-patient conversation: card 0.4713, Google's own pipeline 0.4703"
+    blocked_on: >-
+      tt-med has no adapter: the port ships no command-line transcriber and no server, and the card runs through its
+      gate step scripts (dev/rs_*.sh). Accept the HAI-DEF terms on google/medasr with your own account for the weights

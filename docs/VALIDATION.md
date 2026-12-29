@@ -33,6 +33,14 @@ public. Each port's `results.json` records the commit of its run, and its `build
 - For those ports, `docs/ACCURACY.md` and the README are rendered from that `results.json`, and a check re-reads it
   before release.
 
+NV-Segment-CT, the MONAI pack, vSHARP and MedASR do not ship a `cleanroom-v2` folder. Each ran the same rule as its
+own gate, with references made on the test PC and its own result files. The registry names those files (`port_gate`),
+and a test compares the row counts with them. Their pages say how the inputs, rows and floors were fixed.
+
+vSHARP is the exception to the rule as written: torch has no bfloat16 FFT, so its strict v2 status is NO-DATA. Its
+separate M4Raw check computes each FFT in complex64 and rounds it. It passes 8 of 8 rows, and the table keeps the
+verdict NO-DATA. Its first registered check, on fastMRI, has not run.
+
 ## Verdicts
 
 - **PASS** / **FAIL**: inside or outside the bound. A FAIL stays a FAIL.
@@ -46,7 +54,8 @@ public. Each port's `results.json` records the commit of its run, and its `build
 
 ## Profiles
 
-Each port runs two precision profiles, `accurate` and `fast`, and both are reported. Several ports store `fast`
+A port runs up to two precision profiles, `accurate` and `fast`. The ports with a `cleanroom-v2` folder report both.
+vSHARP and MedASR ship `accurate` only, and the gates of NV-Segment-CT and the MONAI pack did not measure `fast`. Several ports store `fast`
 weights in bfp8, which is less precise than bf16 by design, so a `fast` row can fall outside the bf16 envelope. Such
 a row keeps its FAIL, and its agreement with fp32 is shown next to it. No separate envelope is made for `fast`.
 
@@ -63,6 +72,6 @@ weights. The cause is not established.
 ## Results
 
 The README model table gives each port's verdict. For a port whose results are published it also gives the rows per
-profile, and every row with its numbers is in that port's `docs/ACCURACY.md`. Qwen4 and CellGemma were scored on
+profile, and every row with its numbers is on the page the verdict links to (most often `docs/ACCURACY.md`). Qwen4 and CellGemma were scored on
 2026-12-17 and both are FAIL (8 of 12 rows pass for Qwen4, 25 of 50 for CellGemma); their results are not published
 yet.

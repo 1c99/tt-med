@@ -104,6 +104,11 @@ def _row(e: ModelEntry, state: str) -> dict:
         r = e.v2_record
         row["validation"] = f"Accuracy check v2: scored {r.scored}, {r.said}, results not published yet."
         row["v2_record"] = {"verdict": r.verdict, "scored": r.scored, "passed": r.passed, "total": r.total}
+    elif e.port_gate is not None:
+        g = e.port_gate
+        row["accuracy"] = {"check": "v2 rule, the port's own gate", "verdict": g.verdict, "scored": g.scored,
+                           "results": [f"{e.port}/{r}" for r in g.results], "accurate": dict(g.accurate),
+                           **({"rows_of": g.check} if g.check else {}), **({"note": g.note} if g.note else {})}
     elif e.accuracy is None:
         row["validation"] = "Accuracy validation results: coming soon."
     if e.accuracy is not None:   # accuracy check v2, published per entry
@@ -126,6 +131,9 @@ def markdown_table(reg: dict[str, ModelEntry]) -> str:
         verdict, accurate, fast = accuracy_cells(e)
         if e.accuracy is not None:   # the verdict links to the port's page with every row
             verdict = f"[{verdict}](https://github.com/1c99/{e.port}/blob/main/docs/ACCURACY.md)"
+        elif e.port_gate is not None:
+            g = e.port_gate
+            verdict = f"[{g.verdict}](https://github.com/1c99/{e.port}/blob/main/{g.page})" + verdict[len(g.verdict):]
         lines.append(f"| {name} | {e.modality} | {e.task} | {public_label(e)} | {verdict} | {accurate} | {fast} | "
                      f"{e.speed or 'not measured'} |")
     return "\n".join(lines)
@@ -143,12 +151,16 @@ def _list(reg: dict[str, ModelEntry], as_json: bool, as_markdown: bool = False) 
     cols = ("model", "task", "status", *(("parity",) if state == "published" else ()), "accuracy v2", "profiles",
             "licence")
     cells = [[r["model"], r["task"], r["status"], *((r["parity"],) if state == "published" else ()),
-              accuracy_cells(reg[r["model"]])[0],
+              reg[r["model"]].port_gate.verdict if reg[r["model"]].port_gate else accuracy_cells(reg[r["model"]])[0],
               ",".join(f"{p}*" if p == r["default_profile"] else p for p in r["profiles"]),
               r["licence"] + _tags(reg[r["model"]])] for r in rows]
     widths = [max(len(c), *(len(row[i]) for row in cells)) for i, c in enumerate(cols)]
     for row in [list(cols), *cells]:
         print("  ".join(v.ljust(w) for v, w in zip(row, widths)).rstrip())
+    notes = [f"{e.key}: {e.port_gate.verdict}, {e.port_gate.note}" for e in reg.values()
+             if e.port_gate is not None and e.port_gate.note]
+    if notes:
+        print("\n" + "\n".join(notes))
     if state == "published":
         print("\n* default profile. status: PASS when every frozen gate passes on one Blackhole p150a, PARTIAL with the\n"
               "frozen-gate counts otherwise (stand-in weights: not rated; in progress: listed, not runnable in tt-med).\n"
