@@ -106,8 +106,8 @@ medsam, the nnU-Net sliding-window code (DKFZ, Apache-2.0) in totalseg and nnune
 in cosmos-h-dreams, and two patches to tt-metal's Gemma 3 model files in medgemma. Each port's `LICENSES.md` or
 `NOTICE` lists them. Credit goes to the upstream authors named in each port's card: Microsoft (RAD-DINO), the
 MedSAM authors, the TotalSegmentator authors, the FleXray authors, Bioptimus (H-optimus-0), kaiko.ai (Midnight),
-MIC-DKFZ (nnU-Net), Google (MedGemma, Gemma, CellGemma), NVIDIA (GR00T-H, Cosmos-H-Dreams), the Qwen team (Qwen4,
+MIC-DKFZ (nnU-Net), Google (MedGemma, Gemma, CellGemma, MedASR), NVIDIA (GR00T-H, Cosmos-H-Dreams, VISTA3D), the Qwen team (Qwen4,
 and the Qwen3-VL-2B config and tokenizer GR00T-H uses), Wan2.1, lightx2v and TAEHV (the Cosmos-H-Dreams video
-decoders), timm (the DINOv2 stand-in weights for H-optimus-0), NVIDIA (VISTA3D), Project MONAI (the Model Zoo
-bundles), NKI-AI (DIRECT and vSHARP) and Google (MedASR). tt-metal and TTNN are Tenstorrent's
+decoders), timm (the DINOv2 stand-in weights for H-optimus-0), Project MONAI (the Model Zoo
+bundles) and NKI-AI (DIRECT and vSHARP). tt-metal and TTNN are Tenstorrent's
 (Apache-2.0).

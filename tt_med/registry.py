@@ -103,7 +103,7 @@ def _port_gate(raw: dict, where: str) -> PortGate | None:
             or not all(isinstance(n, int) and n > 0 for n in counts.values()):
         raise RegistryError(f"{where}: port_gate.accurate must map verdicts {V2_VERDICTS} to row counts > 0")
     verdict, note = gate["verdict"], str(gate.get("note") or "")
-    stricter = verdict == "NO-DATA" and note and not counts.get("FAIL")   # never a way to hide a FAIL
+    stricter = verdict == "NO-DATA" and note and set(counts) <= {"PASS", "NO-DATA"}   # never hides a FAIL or INCONCLUSIVE row
     if verdict != port_verdict({"accurate": counts}) and not stricter:
         raise RegistryError(f"{where}: port_gate verdict {verdict!r} does not fit its rows")
     if not str(gate["scored"] or "").strip() or not str(gate["page"] or "").strip():

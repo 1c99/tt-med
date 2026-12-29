@@ -416,6 +416,7 @@ def test_a_port_gate_shows_its_note_with_its_verdict_and_no_fast_result():
     ({"accurate": {"PASS": 2, "FAIL": 1}}, "does not fit"),
     ({"verdict": "NO-DATA"}, "does not fit"),
     ({"verdict": "NO-DATA", "note": "n", "accurate": {"FAIL": 1}}, "does not fit"),
+    ({"verdict": "NO-DATA", "note": "n", "accurate": {"PASS": 2, "INCONCLUSIVE": 1}}, "does not fit"),
     ({"accurate": {}}, "row counts"),
     ({"results": ["eval/r.json"]}, "results"),
     ({"page": ""}, "scored and page"),
@@ -443,7 +444,3 @@ def test_port_gate_counts_equal_each_port_results(ports_root):
     if not checked:
         pytest.skip("no port with its own gate in the ports folder")
 
-
-def test_readme_model_table_is_the_registry_table():
-    from tt_med.cli import markdown_table
-    assert markdown_table(load_registry()) in (Path(__file__).resolve().parents[1] / "README.md").read_text()

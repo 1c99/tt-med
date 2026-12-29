@@ -437,7 +437,7 @@ models:
     port: medasr-p150
     task: transcribe
     modality: "16 kHz mono English speech -> text (built for medical dictation)"
-    licence: "Health AI Developer Foundations Terms of Use (google/medasr; gated; research use only, not for clinical use)"
+    licence: "Health AI Developer Foundations Terms of Use (google/medasr; gated)"
     licence_url: "https://developers.google.com/health-ai-developer-foundations/terms"
     gated: true
     status: runs-on-p150
