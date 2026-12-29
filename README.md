@@ -45,7 +45,7 @@ Run medical AI models on a Tenstorrent Blackhole p150a from one command line.
 | [`nv-segment-ct`](https://github.com/1c99/nv-segment-ct-p150) | CT 3D volume -> 117 classes, or one structure from a click | segment | Runs on p150a | [PASS](https://github.com/1c99/nv-segment-ct-p150/blob/main/docs/M3.md) | 11 PASS, 2 NO-DATA | no gate result | 0.87 s end to end, 0.352 s device forward per 128^3 window (accurate) |
 | [`monai-swin-unetr`](https://github.com/1c99/monai-pack-p150) | abdominal CT -> 13 organ masks | segment | Runs on p150a | [PASS](https://github.com/1c99/monai-pack-p150/blob/main/docs/M3.md) | 6 PASS | no gate result | 176.7 ms end to end, 160.0 ms device forward per 96^3 tile (accurate) |
 | [`monai-retinanet-lung`](https://github.com/1c99/monai-pack-p150) | chest CT -> lung nodule box proposals | detect | Runs on p150a | [PASS](https://github.com/1c99/monai-pack-p150/blob/main/docs/M3.md) (thin margins: one row at 99.9 % of its bound, 3 rows pass only through the floor) | 5 PASS | no gate result | 79.5 ms end to end, 62.7 ms device forward per 128 x 128 x 64 crop (accurate) |
-| [`vsharp`](https://github.com/1c99/vsharp-p150) | undersampled multi-coil MRI k-space, one slice -> magnitude image | reconstruct | Runs on p150a | [NO-DATA](https://github.com/1c99/vsharp-p150/blob/main/docs/M3.md) (strict v2; the fastMRI knee check, registered first, has not run; the separate M4Raw check is PASS, which is not a claim about image quality) | 8 PASS (M4Raw) | no gate result | 0.67 s and 1.43 s per slice in two runs on a loaded PC, load 11 and 36 (accurate) |
+| [`vsharp`](https://github.com/1c99/vsharp-p150) | undersampled multi-coil MRI k-space, one slice -> magnitude image | reconstruct | Runs on p150a | [NO-DATA](https://github.com/1c99/vsharp-p150/blob/main/docs/M3.md) (strict v2; the fastMRI knee check, registered first, has not run; the separate M4Raw check (0.3 T brain data, outside the model's training domain) is PASS, which is not a claim about image quality) | 8 PASS (M4Raw) | no gate result | 0.67 s and 1.43 s per slice in two runs on a loaded PC, load 11 and 36 (accurate) |
 | [`medasr`](https://github.com/1c99/medasr-p150) | 16 kHz mono English speech -> text (built for medical dictation) | transcribe | Runs on p150a | [PASS](https://github.com/1c99/medasr-p150/blob/main/README.md#validation) (real speech; word error rate 0.47 on doctor-patient conversation: card 0.4713, Google's own pipeline 0.4703) | 14 PASS | no gate result | 23.06 to 23.14 ms per 18.3 s segment, three rounds, all labelled not quiet (accurate) |
 
 Measured on one p150a in the test PC (AMD Ryzen 7 9700X, 64 GB DDR5, PCIe Gen5 x16, Ubuntu 24.04.5,
@@ -86,8 +86,8 @@ tt-med embed --model rad-dino --input sample --backend tt     # on a p150a, with
 ```
 
 Set `TT_MED_PORTS_ROOT` to the directory that holds the port clones, or run tt-med from that directory. For the
-`tt` backend, install into the Python environment of tt-metal v0.81.0-rc1 (`18b718f8`). Each port also serves its
-model over HTTP; its README shows how. Every command and flag is in [docs/USAGE.md](docs/USAGE.md).
+`tt` backend, install into the Python environment of tt-metal v0.81.0-rc1 (`18b718f8`). Most ports also serve their
+model over HTTP; where one does, its README shows how. Every command and flag is in [docs/USAGE.md](docs/USAGE.md).
 
 ## Preflight
 
@@ -118,7 +118,8 @@ rules. It changed no constant and re-scored no result, and it discloses two port
 reference was recomputed on the test PC.
 
 - The five rows of NV-Segment-CT, the MONAI models, vSHARP and MedASR count the `accurate` profile of each port's own
-  gate. NV-Segment-CT's 2 NO-DATA rows are its whole-volume rows. vSHARP is NO-DATA in strict v2 because torch has no
+  gate. NV-Segment-CT's 2 NO-DATA rows are its whole-volume rows, which have no bf16 CPU reference because the
+  emulated bf16 convolution was not accepted. vSHARP is NO-DATA in strict v2 because torch has no
   bfloat16 FFT; its 8 rows are from the separate M4Raw check.
 - A port is FAIL if any of its rows fails. Published rows are as measured; the rows of Qwen4 and CellGemma are not
   published yet.
@@ -151,9 +152,10 @@ verdict links to (most often `docs/ACCURACY.md`) lists every row with its number
 - **Not traced everywhere.** The Cosmos-H-Dreams rollout and the MedSAM served path run op by op.
 - **Gated weights.** MedGemma, MedGemma 2, H-optimus-0 and MedASR need your own Hugging Face login with their terms
   accepted. FleXray weights are non-commercial.
-- **Model terms.** NV-Segment-CT weights are under the NVIDIA Open Model License, and NVIDIA says the model is not for
-  clinical usage. The MONAI bundles are Apache-2.0 and call themselves examples, not for diagnostic use. MedASR is under
-  the Health AI Developer Foundations terms. The vSHARP weights are tagged Apache-2.0 with no licence file.
+- **Model terms.** NV-Segment-CT weights are under the NVIDIA Open Model License, and NVIDIA says the model is for
+  research purposes and not for clinical usage. The MONAI bundles are Apache-2.0 and call themselves examples, not for diagnostic use. MedASR is under
+  the Health AI Developer Foundations terms, which restrict use. The vSHARP weights are tagged Apache-2.0 with no
+  licence file; its training-data agreements were not read.
 - **`cellgemma`, `fast-foundationstereo`, `nv-segment-ct`, `monai-swin-unetr`, `monai-retinanet-lung`, `vsharp` and
   `medasr`** have no tt-med adapter; run them through their ports. `tt-med info --model <name>` says why, and each
   port's README has its install and run commands.

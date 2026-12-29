@@ -429,7 +429,7 @@ models:
       page: docs/M3.md
       accurate: {PASS: 8}
       check: "M4Raw"
-      note: "strict v2; the fastMRI knee check, registered first, has not run; the separate M4Raw check is PASS, which is not a claim about image quality"
+      note: "strict v2; the fastMRI knee check, registered first, has not run; the separate M4Raw check (0.3 T brain data, outside the model's training domain) is PASS, which is not a claim about image quality"
     blocked_on: >-
       tt-med has no adapter for its reconstruction call (k-space, mask and sensitivity estimate in, image out); use the
       port's own scripts
