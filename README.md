@@ -39,8 +39,8 @@ Run medical AI models on a Tenstorrent Blackhole p150a from one command line.
 | [`medgemma-2`](https://github.com/1c99/medgemma-2-p150) | 2D medical image + text prompt -> text | describe | Runs on p150a | [FAIL](https://github.com/1c99/medgemma-2-p150/blob/main/docs/ACCURACY.md) | 17 PASS, 15 FAIL | 12 PASS, 20 FAIL | decode 43.3 tok/s fast, 41.3 accurate |
 | [`gr00t-h`](https://github.com/1c99/gr00t-h-p150) | surgical robot camera frame + state + instruction -> 50-step action chunk (ucb_dvrk) | policy | Runs on p150a | [PASS](https://github.com/1c99/gr00t-h-p150/blob/main/docs/ACCURACY.md) | 12 PASS | 12 PASS | 65.5 ms fast, 68.8 accurate per action chunk (trace replay) |
 | [`cosmos-h-dreams`](https://github.com/1c99/cosmos-h-dreams-p150) | surgical start frame (512 x 288) + robot actions -> generated video frames | worldmodel | Runs on p150a | [PASS](https://github.com/1c99/cosmos-h-dreams-p150/blob/main/docs/ACCURACY.md) | 6 PASS | 6 PASS | 8.3 frames/s fast, 8.0 accurate |
-| [`fast-foundationstereo`](https://github.com/1c99/fast-foundationstereo-p150) | rectified stereo pair, 480 x 640 -> disparity map (general, not medical) | stereo | Runs on p150a | [FAIL](https://github.com/1c99/fast-foundationstereo-p150/blob/main/docs/ACCURACY.md) | 27 PASS, 1 FAIL | 7 PASS, 21 FAIL | 135.31 ms fast, 331.85 ms accurate per 480 x 640 pair (traced, v0.4.0; the FAIL rows are from earlier settings) |
-| [`qwen4`](https://github.com/1c99/qwen4-35b-a3b-p150) | text chat -> text (general LLM, not medical; text decoder only, context 2048) | llm | Runs on p150a | [FAIL](https://github.com/1c99/qwen4-35b-a3b-p150/blob/main/docs/VALIDATION.md): 8 of 12 rows pass (4 fail) | 4 PASS, 2 FAIL | 4 PASS, 2 FAIL | decode 10.8 tok/s; first token 472.9 ms (16-token prompt) |
+| [`fast-foundationstereo`](https://github.com/1c99/fast-foundationstereo-p150) | rectified stereo pair, 480 x 640 -> disparity map (general, not medical) | stereo | Runs on p150a | [FAIL](https://github.com/1c99/fast-foundationstereo-p150/blob/main/docs/ACCURACY.md) | 27 PASS, 1 FAIL | 7 PASS, 21 FAIL | 135.31 ms fast, 331.85 ms accurate per 480 x 640 pair (traced, v0.4.0; the accuracy columns are the 2026-12-15 run under that date's profile names, see below) |
+| [`qwen4`](https://github.com/1c99/qwen4-35b-a3b-p150) | text chat -> text (general LLM, not medical; text decoder only, context 2048) | llm | Runs on p150a | [FAIL](https://github.com/1c99/qwen4-35b-a3b-p150/blob/main/docs/VALIDATION.md): 8 of 12 rows pass (4 fail) | 4 PASS, 2 FAIL | 4 PASS, 2 FAIL | decode 10.8 tok/s; first token 472.9 ms fast (16-token prompt) |
 | [`cellgemma`](https://github.com/1c99/cellgemma-p150) | single cell + perturbation -> ranked genes and predicted expression | cell | Runs on p150a | [FAIL](https://github.com/1c99/cellgemma-p150/blob/main/docs/VALIDATION.md): 25 of 50 rows pass (25 fail) | 12 PASS, 13 FAIL | 13 PASS, 12 FAIL | decode 43.9 ms/token fast, 48.4 accurate |
 | [`nv-segment-ct`](https://github.com/1c99/nv-segment-ct-p150) | CT 3D volume -> 117 classes, or one structure from a click | segment | Runs on p150a | [PASS](https://github.com/1c99/nv-segment-ct-p150/blob/main/docs/M3.md) | 11 PASS, 2 NO-DATA | no gate result | 0.87 s end to end, 0.352 s device forward per 128^3 window (accurate) |
 | [`monai-swin-unetr`](https://github.com/1c99/monai-pack-p150) | abdominal CT -> 13 organ masks | segment | Runs on p150a | [PASS](https://github.com/1c99/monai-pack-p150/blob/main/docs/M3.md) | 6 PASS | no gate result | 176.7 ms end to end, 160.0 ms device forward per 96^3 tile (accurate) |
@@ -73,8 +73,9 @@ higher precision than the settings that the accuracy columns scored on 2026-12-1
 first result; each port's page shows its later checks next to it.
 
 The fast-foundationstereo speed cell is from its v0.4.0 release. Its accuracy columns are the result of 2026-12-15,
-under the profile names of that date; with v0.4.0's settings the default `fast` still fails one v2 row
-(`fast/heldout/disp_pcc`, run of 2026-12-27).
+under the profile names of that date: that run's `accurate` has the settings `fast` has now, and its `fast` ran at
+HiFi2, which no profile has now; v0.4.0's `accurate` (331.85 ms) is a new, more precise profile. With v0.4.0's
+settings the default `fast` still fails one v2 row (`fast/heldout/disp_pcc`, run of 2026-12-27).
 
 ## Quickstart
 

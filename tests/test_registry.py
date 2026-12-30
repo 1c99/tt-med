@@ -386,6 +386,17 @@ def test_a_v2_record_with_a_page_needs_rows_that_add_up():
             load_registry(entries=[_entry(v2_record=bad)])
 
 
+@pytest.mark.parametrize("accurate", [
+    {"PASS": 4, "FAIL": 3, "NO-DATA": -1}, {"PASS": 4, "FAIL": 1.5, "NO-DATA": 0.5}, {"PASS": 4, "FAIL": "2"},
+    {"PASS": 4, "FAIL": True, "NO-DATA": 1},
+])
+def test_a_v2_record_row_count_must_be_a_non_negative_integer(accurate):
+    rec = {"verdict": "FAIL", "scored": "2026-12-17", "passed": 8, "total": 12, "page": "docs/VALIDATION.md",
+           "accurate": accurate, "fast": {"PASS": 4, "FAIL": 2}}
+    with pytest.raises(RegistryError, match="non-negative integers"):
+        load_registry(entries=[_entry(v2_record=rec)])
+
+
 def test_the_rows_on_a_port_page_match_its_v2_record(ports_root):
     """A v2_record with a page: the page's row table has the record's rows per profile and verdict."""
     checked = 0
@@ -408,7 +419,7 @@ def test_the_rows_on_a_port_page_match_its_v2_record(ports_root):
 def test_a_v2_record_and_published_rows_do_not_go_together():
     e = _published()
     e["v2_record"] = {"verdict": "FAIL", "scored": "2026-12-17", "passed": 8, "total": 12}
-    with pytest.raises(RegistryError, match="not published"):
+    with pytest.raises(RegistryError, match="does not go with validation"):
         load_registry(entries=[e])
 
 

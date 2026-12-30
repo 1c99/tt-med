@@ -38,7 +38,7 @@ V2_RESULTS = "packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.jso
 # schema here; tt-med reads it when the port has it.
 V2_RESULTS_TT_MED = "packaging/evidence/p150/wavefive-r7-9700x/cleanroom-v2/results.tt-med.json"
 IN_PROGRESS = "in progress"      # no accuracy check v2 result at all
-UNPUBLISHED = "not published"    # scored (v2_record), but the rows are not public
+UNPUBLISHED = "not published"    # scored (v2_record) with no page given: the rows are not shown
 NO_GATE = "no gate result"       # a port_gate measured the accurate profile only
 EVIDENCE_DIR = "packaging/evidence/p150/wavefive-r7-9700x/"
 DOMAINS = ("medical", "general")
@@ -142,7 +142,7 @@ def _v2_record(raw: dict, where: str) -> V2Record | None:
     if rec is None:
         return None
     if raw.get("validation") == "published":
-        raise RegistryError(f"{where}: v2_record is for a result whose rows are not published")
+        raise RegistryError(f"{where}: v2_record does not go with validation: published")
     need, published = {"verdict", "scored", "passed", "total"}, {"page", "accurate", "fast"}
     if not isinstance(rec, dict) or set(rec) not in (need, need | published):
         raise RegistryError(f"{where}: v2_record needs exactly verdict, scored, passed and total, "
@@ -157,8 +157,11 @@ def _v2_record(raw: dict, where: str) -> V2Record | None:
     page, rows = str(rec.get("page") or ""), None
     if "page" in rec:
         rows = {p: rec[p] for p in ("accurate", "fast")}
-        if not page.strip() or not all(isinstance(c, dict) and not set(c) - set(V2_VERDICTS) for c in rows.values()) \
-                or sum(c.get("PASS", 0) for c in rows.values()) != passed \
+        if not page.strip() or not all(isinstance(c, dict) and not set(c) - set(V2_VERDICTS) for c in rows.values()):
+            raise RegistryError(f"{where}: v2_record with a page needs the page and rows per verdict for each profile")
+        if any(type(n) is not int or n < 0 for c in rows.values() for n in c.values()):
+            raise RegistryError(f"{where}: v2_record row counts need non-negative integers")
+        if sum(c.get("PASS", 0) for c in rows.values()) != passed \
                 or sum(n for c in rows.values() for n in c.values()) != total:
             raise RegistryError(f"{where}: v2_record rows per profile do not add up to {passed} of {total}")
     return V2Record(verdict=verdict, scored=str(rec["scored"]), passed=passed, total=total, page=page, rows=rows)
@@ -254,7 +257,7 @@ class ModelEntry:
     speed: str | None = None
     gates: tuple[int, int] | None = None  # (passed, total) frozen gates on the p150a
     accuracy: Accuracy | None = None  # accuracy check v2, present only when the entry's validation is published
-    v2_record: V2Record | None = None  # accuracy check v2 scored, rows not published
+    v2_record: V2Record | None = None  # scored outside tt-med's schema; rows on the port page if page set
     port_gate: PortGate | None = None  # the v2 rule run as the port's own gate
     hf_package: str | None = None  # the port's container package on the Hugging Face Hub: 1c99/<port>
 

@@ -315,7 +315,7 @@ models:
     licence_url: "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-agreement/"
     domain: general
     status: runs-on-p150
-    speed: "135.31 ms fast, 331.85 ms accurate per 480 x 640 pair (traced, v0.4.0; the FAIL rows are from earlier settings)"
+    speed: "135.31 ms fast, 331.85 ms accurate per 480 x 640 pair (traced, v0.4.0; the accuracy columns are the 2026-12-15 run under that date's profile names, see below)"
     hf_package: 1c99/fast-foundationstereo-p150
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
     validation: published
@@ -342,7 +342,7 @@ models:
     licence_url: "https://huggingface.co/Qwen/Qwen4-35B-A3B"
     domain: general
     status: runs-on-p150
-    speed: "decode 10.8 tok/s; first token 472.9 ms (16-token prompt)"
+    speed: "decode 10.8 tok/s; first token 472.9 ms fast (16-token prompt)"
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
     v2_record: {verdict: FAIL, scored: "2026-12-17", passed: 8, total: 12, page: docs/VALIDATION.md,
                 accurate: {PASS: 4, FAIL: 2}, fast: {PASS: 4, FAIL: 2}}
