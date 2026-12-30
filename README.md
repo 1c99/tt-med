@@ -25,6 +25,14 @@ Run medical AI models on a Tenstorrent Blackhole p150a from one command line.
 
 ## Models
 
+**How to read the results.** All of these models run on the card, H-optimus-0 with stand-in weights. The check asks whether the card gives the same answer as a full-precision (fp32) run of the same model. A row, one compared value, passes when the card is at most 1.5 times as far from fp32 as a bf16 CPU run is, plus a small floor. It does not ask whether the model is right on real cases.
+
+- **PASS**: at least one row passes, no row fails, and none is inconclusive.
+- **FAIL**: at least one row is outside the limit. One is enough, even if all the others pass.
+- **NO-DATA**: the bf16 reference that sets the limit could not be computed, so there is no verdict.
+
+The table shows each port's check of record. When a port is fixed later, its own page shows the new check next to the old one.
+
 | model | modality | task | status | accuracy check v2 | `accurate` rows | `fast` rows | speed on p150a |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [`medsam`](https://github.com/1c99/medsam-p150) | CT / MR / X-ray 2D slice, box prompt | segment | Runs on p150a | [FAIL](https://github.com/1c99/medsam-p150/blob/main/docs/ACCURACY.md) | 11 PASS | 8 PASS, 3 FAIL | 179.6 ms per slice and box (fast, Python call, v0.3.0; the FAIL rows are from earlier settings) |
