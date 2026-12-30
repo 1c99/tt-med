@@ -510,7 +510,8 @@ def test_list_table_on_the_shipped_registry(ports_root, capsys):
         verdict = re.search(r"\b(PASS|FAIL|NO-DATA|INCONCLUSIVE)\b", ln)
         result = reg[key].accuracy or reg[key].v2_record or reg[key].port_gate
         assert result and verdict and verdict.group(1) == result.verdict, ln   # every shipped entry has been scored
-        assert ("not published" in ln) == (reg[key].v2_record is not None) and "in progress" not in ln, ln
+        assert ("not published" in ln) == (reg[key].v2_record is not None and not reg[key].v2_record.page), ln
+        assert "in progress" not in ln, ln
     assert {e.key for e in reg.values() if e.status == "in-progress"} == set()
     assert "research use only" in out.lower() and "'not published' marks a scored result" in out
     assert "simulator only" not in out.lower()

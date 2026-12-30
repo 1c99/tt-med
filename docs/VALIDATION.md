@@ -15,7 +15,9 @@ To judge how much difference is normal, the same model also runs in bf16 on the 
   depends on the kind of metric and keeps a row from asking for more precision than a bf16 number carries.
 
 The rule, the factor and the floors were registered before anything was measured
-([GATES_V2_PREREG.md](GATES_V2_PREREG.md)). The [addendum](GATES_V2_1_ADDENDUM.md) of 2026-12-16 adds two rules and
+([GATES_V2_PREREG.md](GATES_V2_PREREG.md)). That file first appears in this repository's public history on
+2026-12-17 (commit `ac97bd0`), after the first scores of 2026-12-15; the commit that added it on 2026-12-15 at 14:33
+KST (`44dd8cb`) is in the development history, which is not public, so readers cannot check that date. The [addendum](GATES_V2_1_ADDENDUM.md) of 2026-12-16 adds two rules and
 discloses how the ports measured before it applied them; it changed no constant, and no result already measured was
 re-scored.
 
@@ -73,5 +75,5 @@ weights. The cause is not established.
 
 The README model table gives each port's verdict. For a port whose results are published it also gives the rows per
 profile, and every row with its numbers is on the page the verdict links to (most often `docs/ACCURACY.md`). Qwen4 and CellGemma were scored on
-2026-12-17 and both are FAIL (8 of 12 rows pass for Qwen4, 25 of 50 for CellGemma); their results are not published
-yet.
+2026-12-17 and both are FAIL (8 of 12 rows pass for Qwen4, 25 of 50 for CellGemma); their rows are in each port's
+`docs/VALIDATION.md`. These two ports do not ship a `cleanroom-v2` folder.

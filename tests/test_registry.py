@@ -376,6 +376,35 @@ def test_a_v2_record_that_does_not_add_up_is_refused(over, msg):
         load_registry(entries=[_entry(v2_record=rec)])
 
 
+def test_a_v2_record_with_a_page_needs_rows_that_add_up():
+    base = {"verdict": "FAIL", "scored": "2026-12-17", "passed": 8, "total": 12, "page": "docs/VALIDATION.md"}
+    good = {**base, "accurate": {"PASS": 4, "FAIL": 2}, "fast": {"PASS": 4, "FAIL": 2}}
+    rec = load_registry(entries=[_entry(v2_record=good)])["m"].v2_record
+    assert (rec.cell("accurate"), rec.cell("fast")) == ("4 PASS, 2 FAIL", "4 PASS, 2 FAIL")
+    for bad, msg in (({**good, "fast": {"PASS": 6}}, "do not add up"), (base, "needs exactly")):
+        with pytest.raises(RegistryError, match=msg):
+            load_registry(entries=[_entry(v2_record=bad)])
+
+
+def test_the_rows_on_a_port_page_match_its_v2_record(ports_root):
+    """A v2_record with a page: the page's row table has the record's rows per profile and verdict."""
+    checked = 0
+    for e in load_registry().values():
+        r = e.v2_record
+        if r is None or not r.page or not (ports_root / e.port / r.page).is_file():
+            continue
+        rows = re.findall(r"(?m)^\| `(accurate|fast)` \|.*\| \**(PASS|FAIL)\** \|$",
+                          (ports_root / e.port / r.page).read_text())
+        if not rows:   # a port checkout from before the rows were published
+            continue
+        for profile, counts in r.rows.items():
+            assert {v: rows.count((profile, v)) for v in counts} == counts, (e.key, profile)
+        assert len(rows) == r.total, e.key
+        checked += 1
+    if not checked:
+        pytest.skip("no port page with v2_record rows in the ports folder")
+
+
 def test_a_v2_record_and_published_rows_do_not_go_together():
     e = _published()
     e["v2_record"] = {"verdict": "FAIL", "scored": "2026-12-17", "passed": 8, "total": 12}

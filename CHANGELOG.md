@@ -6,6 +6,12 @@ All notable changes to tt-med are listed here. The format follows
 
 ## [Unreleased]
 
+- Fast-FoundationStereo speed cell now gives its v0.4.0 release: 135.31 ms `fast`, 331.85 ms `accurate` (it read
+  134.2 and 135.3 ms, from earlier settings). Nothing was re-scored.
+- Qwen4 and CellGemma: their accuracy check v2 rows are published on each port's page; the table links them and
+  gives rows per profile (registry `v2_record` fields `page`, `accurate`, `fast`). Both stay FAIL.
+- `docs/VALIDATION.md` says when the pre-registration first appears in the public history.
+- Quickstart uses `midnight` (accuracy check v2 PASS) instead of `rad-dino` (FAIL).
 - Listed four more public medical ports: NV-Segment-CT (`nv-segment-ct`), the MONAI pack (`monai-swin-unetr`,
   `monai-retinanet-lung`), vSHARP (`vsharp`) and MedASR (`medasr`). They have no tt-med adapter; run them through their
   ports. New listed-only tasks: `detect`, `reconstruct`, `transcribe`.

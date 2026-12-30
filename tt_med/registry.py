@@ -116,12 +116,19 @@ def _port_gate(raw: dict, where: str) -> PortGate | None:
 
 @dataclass(frozen=True)
 class V2Record:
-    """An accuracy check v2 result whose rows are not published: the port verdict on record, the day it was scored
-    and how many of its rows pass. A FAIL is shown as a FAIL whether or not the rows are public."""
+    """A scored accuracy check v2 result that is not in the tt-med results schema: the port verdict on record, the day
+    it was scored and how many of its rows pass. page and rows are set once the port's page shows the rows: the page,
+    and the row count per verdict for each profile. A FAIL is shown as a FAIL whether or not the rows are public."""
     verdict: str
     scored: str
     passed: int
     total: int
+    page: str = ""
+    rows: dict | None = None  # profile -> {verdict: rows}
+
+    def cell(self, profile: str) -> str:
+        c = (self.rows or {}).get(profile) or {}
+        return ", ".join(f"{c[v]} {v}" for v in V2_VERDICTS if c.get(v)) or "no rows"
 
     @property
     def said(self) -> str:
@@ -136,8 +143,10 @@ def _v2_record(raw: dict, where: str) -> V2Record | None:
         return None
     if raw.get("validation") == "published":
         raise RegistryError(f"{where}: v2_record is for a result whose rows are not published")
-    if not isinstance(rec, dict) or set(rec) != {"verdict", "scored", "passed", "total"}:
-        raise RegistryError(f"{where}: v2_record needs exactly verdict, scored, passed and total")
+    need, published = {"verdict", "scored", "passed", "total"}, {"page", "accurate", "fast"}
+    if not isinstance(rec, dict) or set(rec) not in (need, need | published):
+        raise RegistryError(f"{where}: v2_record needs exactly verdict, scored, passed and total, "
+                            "and with published rows also page, accurate and fast")
     verdict, passed, total = rec["verdict"], rec["passed"], rec["total"]
     if not (isinstance(passed, int) and isinstance(total, int) and 0 <= passed <= total and total > 0):
         raise RegistryError(f"{where}: v2_record needs integers 0 <= passed <= total, total > 0")
@@ -145,7 +154,14 @@ def _v2_record(raw: dict, where: str) -> V2Record | None:
         raise RegistryError(f"{where}: v2_record verdict {verdict!r} does not fit {passed} of {total} rows")
     if raw["status"] not in NEEDS_EVIDENCE:
         raise RegistryError(f"{where}: an accuracy result needs a status that ran on the card")
-    return V2Record(verdict=verdict, scored=str(rec["scored"]), passed=passed, total=total)
+    page, rows = str(rec.get("page") or ""), None
+    if "page" in rec:
+        rows = {p: rec[p] for p in ("accurate", "fast")}
+        if not page.strip() or not all(isinstance(c, dict) and not set(c) - set(V2_VERDICTS) for c in rows.values()) \
+                or sum(c.get("PASS", 0) for c in rows.values()) != passed \
+                or sum(n for c in rows.values() for n in c.values()) != total:
+            raise RegistryError(f"{where}: v2_record rows per profile do not add up to {passed} of {total}")
+    return V2Record(verdict=verdict, scored=str(rec["scored"]), passed=passed, total=total, page=page, rows=rows)
 
 
 def v2_results(port: Path) -> str:
@@ -358,9 +374,9 @@ def public_label(e: ModelEntry, state: str | None = None) -> str:
 
 
 def accuracy_cells(e: ModelEntry) -> tuple[str, str, str]:
-    """The README table's accuracy check v2 cells: port verdict, accurate rows, fast rows. A scored result whose rows
-    are not published shows its verdict and pass count; a port_gate shows its note with its verdict; "in progress"
-    only when there is no result."""
+    """The README table's accuracy check v2 cells: port verdict, accurate rows, fast rows. A v2_record shows its
+    verdict and pass count, and its rows per profile once the port's page shows them; a port_gate shows its note with
+    its verdict; "in progress" only when there is no result."""
     if e.port_gate is not None:
         g = e.port_gate
         return (f"{g.verdict} ({g.note})" if g.note else g.verdict), g.rows, NO_GATE
@@ -368,6 +384,8 @@ def accuracy_cells(e: ModelEntry) -> tuple[str, str, str]:
         r = e.v2_record
         if r is None:
             return IN_PROGRESS, IN_PROGRESS, IN_PROGRESS
+        if r.page:
+            return r.said, r.cell("accurate"), r.cell("fast")
         return (f"{r.said}, results not published yet",
                 UNPUBLISHED, UNPUBLISHED)
     return e.accuracy.verdict, e.accuracy.cell("accurate"), e.accuracy.cell("fast")

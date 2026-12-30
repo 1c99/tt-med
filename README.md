@@ -39,9 +39,9 @@ Run medical AI models on a Tenstorrent Blackhole p150a from one command line.
 | [`medgemma-2`](https://github.com/1c99/medgemma-2-p150) | 2D medical image + text prompt -> text | describe | Runs on p150a | [FAIL](https://github.com/1c99/medgemma-2-p150/blob/main/docs/ACCURACY.md) | 17 PASS, 15 FAIL | 12 PASS, 20 FAIL | decode 43.3 tok/s fast, 41.3 accurate |
 | [`gr00t-h`](https://github.com/1c99/gr00t-h-p150) | surgical robot camera frame + state + instruction -> 50-step action chunk (ucb_dvrk) | policy | Runs on p150a | [PASS](https://github.com/1c99/gr00t-h-p150/blob/main/docs/ACCURACY.md) | 12 PASS | 12 PASS | 65.5 ms fast, 68.8 accurate per action chunk (trace replay) |
 | [`cosmos-h-dreams`](https://github.com/1c99/cosmos-h-dreams-p150) | surgical start frame (512 x 288) + robot actions -> generated video frames | worldmodel | Runs on p150a | [PASS](https://github.com/1c99/cosmos-h-dreams-p150/blob/main/docs/ACCURACY.md) | 6 PASS | 6 PASS | 8.3 frames/s fast, 8.0 accurate |
-| [`fast-foundationstereo`](https://github.com/1c99/fast-foundationstereo-p150) | rectified stereo pair, 480 x 640 -> disparity map (general, not medical) | stereo | Runs on p150a | [FAIL](https://github.com/1c99/fast-foundationstereo-p150/blob/main/docs/ACCURACY.md) | 27 PASS, 1 FAIL | 7 PASS, 21 FAIL | 134.2 ms fast, 135.3 ms accurate per 480 x 640 pair (traced) |
-| [`qwen4`](https://github.com/1c99/qwen4-35b-a3b-p150) | text chat -> text (general LLM, not medical; text decoder only, context 2048) | llm | Runs on p150a | FAIL: 8 of 12 rows pass (4 fail), results not published yet | not published | not published | decode 10.8 tok/s; first token 472.9 ms (16-token prompt) |
-| [`cellgemma`](https://github.com/1c99/cellgemma-p150) | single cell + perturbation -> ranked genes and predicted expression | cell | Runs on p150a | FAIL: 25 of 50 rows pass (25 fail), results not published yet | not published | not published | decode 43.9 ms/token fast, 48.4 accurate |
+| [`fast-foundationstereo`](https://github.com/1c99/fast-foundationstereo-p150) | rectified stereo pair, 480 x 640 -> disparity map (general, not medical) | stereo | Runs on p150a | [FAIL](https://github.com/1c99/fast-foundationstereo-p150/blob/main/docs/ACCURACY.md) | 27 PASS, 1 FAIL | 7 PASS, 21 FAIL | 135.31 ms fast, 331.85 ms accurate per 480 x 640 pair (traced, v0.4.0; the FAIL rows are from earlier settings) |
+| [`qwen4`](https://github.com/1c99/qwen4-35b-a3b-p150) | text chat -> text (general LLM, not medical; text decoder only, context 2048) | llm | Runs on p150a | [FAIL](https://github.com/1c99/qwen4-35b-a3b-p150/blob/main/docs/VALIDATION.md): 8 of 12 rows pass (4 fail) | 4 PASS, 2 FAIL | 4 PASS, 2 FAIL | decode 10.8 tok/s; first token 472.9 ms (16-token prompt) |
+| [`cellgemma`](https://github.com/1c99/cellgemma-p150) | single cell + perturbation -> ranked genes and predicted expression | cell | Runs on p150a | [FAIL](https://github.com/1c99/cellgemma-p150/blob/main/docs/VALIDATION.md): 25 of 50 rows pass (25 fail) | 12 PASS, 13 FAIL | 13 PASS, 12 FAIL | decode 43.9 ms/token fast, 48.4 accurate |
 | [`nv-segment-ct`](https://github.com/1c99/nv-segment-ct-p150) | CT 3D volume -> 117 classes, or one structure from a click | segment | Runs on p150a | [PASS](https://github.com/1c99/nv-segment-ct-p150/blob/main/docs/M3.md) | 11 PASS, 2 NO-DATA | no gate result | 0.87 s end to end, 0.352 s device forward per 128^3 window (accurate) |
 | [`monai-swin-unetr`](https://github.com/1c99/monai-pack-p150) | abdominal CT -> 13 organ masks | segment | Runs on p150a | [PASS](https://github.com/1c99/monai-pack-p150/blob/main/docs/M3.md) | 6 PASS | no gate result | 176.7 ms end to end, 160.0 ms device forward per 96^3 tile (accurate) |
 | [`monai-retinanet-lung`](https://github.com/1c99/monai-pack-p150) | chest CT -> lung nodule box proposals | detect | Runs on p150a | [PASS](https://github.com/1c99/monai-pack-p150/blob/main/docs/M3.md) (thin margins: one row at 99.9 % of its bound, 3 rows pass only through the floor) | 5 PASS | no gate result | 79.5 ms end to end, 62.7 ms device forward per 128 x 128 x 64 crop (accurate) |
@@ -56,8 +56,7 @@ means the port's gate did not measure `fast`. Each port keeps the logs behind it
 `packaging/evidence/p150/wavefive-r7-9700x/`. H-optimus-0 ran stand-in
 weights of the same architecture, because its weights are gated. The accuracy check v2 columns give each port's
 verdict, linked to its page with every row, and its rows per profile ([Validation](#validation)). Qwen4 and CellGemma
-were scored on 2026-12-17 and both are FAIL (Qwen4 8 of 12 rows pass, CellGemma 25 of 50); their rows are not published
-yet.
+were scored on 2026-12-17 and both are FAIL (Qwen4 8 of 12 rows pass, CellGemma 25 of 50).
 
 NV-Segment-CT, the two MONAI models, vSHARP and MedASR ran the v2 rule as each port's own gate; their verdicts link
 to the page of that port with the rows. None of their speed runs was on an idle host: see the load on each port's
@@ -73,16 +72,20 @@ ran on the host (for MedSAM, one using about one core); each port lists the load
 higher precision than the settings that the accuracy columns scored on 2026-12-15, and is slower. The columns keep that
 first result; each port's page shows its later checks next to it.
 
+The fast-foundationstereo speed cell is from its v0.4.0 release. Its accuracy columns are the result of 2026-12-15,
+under the profile names of that date; with v0.4.0's settings the default `fast` still fails one v2 row
+(`fast/heldout/disp_pcc`, run of 2026-12-27).
+
 ## Quickstart
 
 ```bash
 pip install "git+https://github.com/1c99/tt-med"
-git clone https://github.com/1c99/rad-dino-p150        # one port; clone the ones you want side by side
-pip install -e ./rad-dino-p150
+git clone https://github.com/1c99/midnight-p150        # one port; clone the ones you want side by side
+pip install -e ./midnight-p150
 tt-med preflight                                       # driver, firmware, card, hugepages, tt-metal, Python
 tt-med list
-tt-med embed --model rad-dino --input sample --backend cpu_fp32
-tt-med embed --model rad-dino --input sample --backend tt     # on a p150a, with ttnn installed
+tt-med embed --model midnight --input sample --backend cpu_fp32
+tt-med embed --model midnight --input sample --backend tt     # on a p150a, with ttnn installed
 ```
 
 Set `TT_MED_PORTS_ROOT` to the directory that holds the port clones, or run tt-med from that directory. For the
@@ -121,8 +124,7 @@ reference was recomputed on the test PC.
   gate. NV-Segment-CT's 2 NO-DATA rows are its whole-volume rows, which have no bf16 CPU reference because the
   emulated bf16 convolution was not accepted. vSHARP is NO-DATA in strict v2 because torch has no
   bfloat16 FFT; its 8 rows are from the separate M4Raw check.
-- A port is FAIL if any of its rows fails. Published rows are as measured; the rows of Qwen4 and CellGemma are not
-  published yet.
+- A port is FAIL if any of its rows fails. Published rows are as measured.
 - Several ports store `fast` weights in bfp8, which is less precise than bf16 by design. Their `fast` misses are
   shown with their agreement with fp32. RAD-DINO and MedSAM default to `fast` in Python, so their speed rows are
   `fast` numbers.

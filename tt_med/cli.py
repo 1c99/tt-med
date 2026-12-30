@@ -102,8 +102,10 @@ def _row(e: ModelEntry, state: str) -> dict:
         row |= {"parity": e.parity, "headline": e.headline, "gaps": list(e.gaps)}
     elif e.v2_record is not None:
         r = e.v2_record
-        row["validation"] = f"Accuracy check v2: scored {r.scored}, {r.said}, results not published yet."
-        row["v2_record"] = {"verdict": r.verdict, "scored": r.scored, "passed": r.passed, "total": r.total}
+        where = f"rows in {e.port}/{r.page}" if r.page else "results not published yet"
+        row["validation"] = f"Accuracy check v2: scored {r.scored}, {r.said}, {where}."
+        row["v2_record"] = {"verdict": r.verdict, "scored": r.scored, "passed": r.passed, "total": r.total,
+                            **({"page": r.page, **{p: dict(c) for p, c in r.rows.items()}} if r.page else {})}
     elif e.port_gate is not None:
         g = e.port_gate
         row["accuracy"] = {"check": "v2 rule, the port's own gate", "verdict": g.verdict, "scored": g.scored,
@@ -131,6 +133,9 @@ def markdown_table(reg: dict[str, ModelEntry]) -> str:
         verdict, accurate, fast = accuracy_cells(e)
         if e.accuracy is not None:   # the verdict links to the port's page with every row
             verdict = f"[{verdict}](https://github.com/1c99/{e.port}/blob/main/docs/ACCURACY.md)"
+        elif e.v2_record is not None and e.v2_record.page:
+            r = e.v2_record
+            verdict = f"[{r.verdict}](https://github.com/1c99/{e.port}/blob/main/{r.page})" + verdict[len(r.verdict):]
         elif e.port_gate is not None:
             g = e.port_gate
             verdict = f"[{g.verdict}](https://github.com/1c99/{e.port}/blob/main/{g.page})" + verdict[len(g.verdict):]
