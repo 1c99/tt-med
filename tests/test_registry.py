@@ -10,7 +10,7 @@ from tt_med.registry import RegistryError, load_registry, public_label, validati
 PORT_DIRS = {"rad-dino-p150", "medsam-p150", "medgemma-4b-p150", "totalsegmentator-p150", "flexray-p150",
              "h-optimus-0-p150", "gr00t-h-p150", "cosmos-h-dreams-p150", "midnight-p150", "nnunet-resenc-p150",
              "qwen4-35b-a3b-p150", "medgemma-2-p150", "cellgemma-p150", "fast-foundationstereo-p150",
-             "nv-segment-ct-p150", "monai-pack-p150", "vsharp-p150", "medasr-p150"}
+             "nv-segment-ct-p150", "monai-pack-p150", "vsharp-p150", "medasr-p150", "holoct-p150"}
 
 
 def _entry(**over):
@@ -41,11 +41,12 @@ def test_shipped_registry_states_an_honest_status_per_model():
     reg = load_registry()
     assert _keys(reg, status="runs-on-p150") == {"totalseg", "rad-dino", "medgemma", "medgemma-1.5-4b",
                                                  "midnight", "nnunet-resenc", "gr00t-h", "cosmos-h-dreams", "qwen4",
-                                                 "fast-foundationstereo"}
+                                                 "fast-foundationstereo", "holoct"}
     assert _keys(reg, status="runs-on-p150-with-gaps") == {"medsam", "flexray", "medgemma-2", "cellgemma"}
     assert _keys(reg, status="stand-in-weights") == {"h-optimus-0"}
     assert _keys(reg, status="in-progress") == set()
-    assert {k for k, e in reg.items() if not e.runnable} == {"cellgemma", "fast-foundationstereo", *PORT_GATED}
+    assert {k for k, e in reg.items() if not e.runnable} == {"cellgemma", "fast-foundationstereo", "holoct",
+                                                              *PORT_GATED}
 
 
 def test_shipped_registry_maps_each_port_to_a_task():
@@ -53,7 +54,7 @@ def test_shipped_registry_maps_each_port_to_a_task():
     assert {t: _keys(reg, task=t) for t in registry.TASKS} == {
         "segment": {"medsam", "totalseg", "flexray", "nnunet-resenc", "nv-segment-ct", "monai-swin-unetr"},
         "embed": {"rad-dino", "h-optimus-0", "midnight"},
-        "describe": {"medgemma", "medgemma-1.5-4b", "medgemma-2"},
+        "describe": {"medgemma", "medgemma-1.5-4b", "medgemma-2", "holoct"},
         "policy": {"gr00t-h"}, "worldmodel": {"cosmos-h-dreams"}, "llm": {"qwen4"}, "cell": {"cellgemma"},
         "stereo": {"fast-foundationstereo"}, "detect": {"monai-retinanet-lung"}, "reconstruct": {"vsharp"},
         "transcribe": {"medasr"}}
@@ -344,23 +345,30 @@ def test_every_shipped_entry_shows_its_scored_verdict():
     assert not [k for k, e in reg.items() if e.accuracy is None and e.v2_record is None and e.port_gate is None]
     assert {k: (e.port_gate.verdict, e.port_gate.rows) for k, e in reg.items() if e.port_gate} == PORT_GATED
     assert {k: (e.v2_record.verdict, e.v2_record.passed, e.v2_record.total) for k, e in reg.items() if e.v2_record} == {
-        "qwen4": ("FAIL", 8, 12), "cellgemma": ("FAIL", 25, 50)}
+        "qwen4": ("FAIL", 8, 12), "cellgemma": ("FAIL", 25, 50), "holoct": ("FAIL", 22, 42)}
 
 
 def test_unpublished_v2_records_equal_each_port_results(ports_root):
     """A v2_record's verdict, date and pass count are the port's results.json, where the port folder has one (the
     public port trees do not ship unpublished results)."""
     import json
+    from collections import Counter
     checked = 0
     for e in load_registry().values():
         f = ports_root / e.port / registry.v2_results(ports_root / e.port)
         if e.v2_record is None or not f.is_file():
             continue
         res, r = json.loads(f.read_text()), e.v2_record
-        assert (res["port"], res["verdict"], res["scored"][:10]) == (e.port, r.verdict, r.scored), e.key
-        assert (sum(x["verdict"] == "PASS" for x in res["rows"]), len(res["rows"])) == (r.passed, r.total), e.key
-        if r.verdict == "FAIL":   # the cell says "(n fail)": every row that does not pass is a FAIL
-            assert sum(x["verdict"] == "FAIL" for x in res["rows"]) == r.total - r.passed, e.key
+        if "profiles" in res:   # a port's own layout (holoct): rows per profile and port_verdict, no port name or date
+            rows = [x for block in res["profiles"].values() for x in block["rows"]]
+            assert res["port_verdict"] == r.verdict, e.key
+            assert {p: dict(Counter(x["verdict"] for x in res["profiles"][p]["rows"])) for p in r.rows} == r.rows, e.key
+        else:
+            rows = res["rows"]
+            assert (res["port"], res["verdict"], res["scored"][:10]) == (e.port, r.verdict, r.scored), e.key
+            if r.verdict == "FAIL":   # the cell says "(n fail)": every row that does not pass is a FAIL
+                assert sum(x["verdict"] == "FAIL" for x in rows) == r.total - r.passed, e.key
+        assert (sum(x["verdict"] == "PASS" for x in rows), len(rows)) == (r.passed, r.total), e.key
         checked += 1
     if not checked:
         pytest.skip("no unpublished results in the ports folder")
@@ -384,6 +392,13 @@ def test_a_v2_record_with_a_page_needs_rows_that_add_up():
     for bad, msg in (({**good, "fast": {"PASS": 6}}, "do not add up"), (base, "needs exactly")):
         with pytest.raises(RegistryError, match=msg):
             load_registry(entries=[_entry(v2_record=bad)])
+
+
+def test_a_v2_record_never_counts_a_row_without_a_verdict_as_a_fail():
+    rec = {"verdict": "FAIL", "scored": "2026-12-23", "passed": 22, "total": 42, "page": "README.md",
+           "accurate": {"PASS": 12, "FAIL": 3, "NO-DATA": 6}, "fast": {"PASS": 10, "FAIL": 5, "NO-DATA": 6}}
+    assert load_registry(entries=[_entry(v2_record=rec)])["m"].v2_record.said == \
+        "FAIL: 22 of 42 rows pass (8 fail, 12 NO-DATA)"
 
 
 @pytest.mark.parametrize("accurate", [

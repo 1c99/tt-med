@@ -6,6 +6,11 @@ All notable changes to tt-med are listed here. The format follows
 
 ## [Unreleased]
 
+- Listed one more public medical port, HoloCT (`holoct`, 3D CT and text). Accuracy check v2: FAIL, 22 of 42 rows pass
+  (8 fail, 12 NO-DATA). It has no tt-med adapter; run it through its port. Numbers are copied from its public page at
+  v0.1.0.
+- A scored result with rows that have no verdict now counts them apart from the failed rows (registry `v2_record`).
+  Before, every row that did not pass would have been named a fail. No cell of another port changes.
 - Fast-FoundationStereo speed cell now gives its v0.4.0 release: 135.31 ms `fast`, 331.85 ms `accurate` (it read
   134.2 and 135.3 ms under 0.3.0's profile names). Nothing was re-scored.
 - Qwen4 and CellGemma: their accuracy check v2 rows are published on each port's page; the table links them and

@@ -132,8 +132,11 @@ class V2Record:
 
     @property
     def said(self) -> str:
-        """The result in words that cannot be read the wrong way round: how many rows pass, how many fail."""
-        fails = f" ({self.total - self.passed} fail)" if self.verdict == "FAIL" else ""
+        """The result in words that cannot be read the wrong way round: how many rows pass, how many fail. Rows with
+        no verdict (NO-DATA, NOT-GATED) are named as such, never counted as fails."""
+        other = {v: sum(c.get(v, 0) for c in (self.rows or {}).values()) for v in V2_VERDICTS[2:]}
+        parts = [f"{self.total - self.passed - sum(other.values())} fail", *(f"{n} {v}" for v, n in other.items() if n)]
+        fails = f" ({', '.join(parts)})" if self.verdict == "FAIL" else ""
         return f"{self.verdict}: {self.passed} of {self.total} rows pass{fails}"
 
 

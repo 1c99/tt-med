@@ -7,7 +7,7 @@ Run medical AI models on a Tenstorrent Blackhole p150a from one command line.
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
 [![CI](https://github.com/1c99/tt-med/actions/workflows/ci.yml/badge.svg)](https://github.com/1c99/tt-med/actions/workflows/ci.yml)
 [![tt-metal 18b718f8](https://img.shields.io/badge/tt--metal-v0.81.0--rc1%20(18b718f8)-6f42c1)](https://github.com/tenstorrent/tt-metal/tree/18b718f8cc9c9f15ecec754e28489d1dc915dd81)
-[![Status: 18 ports run on p150a](https://img.shields.io/badge/status-18%20ports%20run%20on%20p150a-brightgreen)](#models)
+[![Status: 19 ports run on p150a](https://img.shields.io/badge/status-19%20ports%20run%20on%20p150a-brightgreen)](#models)
 
 > **Research use only.** Not a medical device. Not for diagnosis, treatment, or any clinical decision. GR00T-H is
 > not for controlling a robot on a patient. **Unofficial:** not affiliated with, reviewed by, or endorsed by
@@ -15,7 +15,7 @@ Run medical AI models on a Tenstorrent Blackhole p150a from one command line.
 
 ## What it does
 
-- One list and one CLI for 20 checkpoints across 18 model ports: segmentation, embeddings, image + text description,
+- One list and one CLI for 21 checkpoints across 19 model ports: segmentation, embeddings, image + text description,
   lung nodule detection, MRI reconstruction, speech recognition, a surgical robot policy, a surgical world model, a
   cell model, and two general (not medical) models: a stereo disparity model and an LLM.
 - Each port is its own repository with an fp32 CPU reference and a TTNN implementation for the p150a. For a model
@@ -29,7 +29,8 @@ Run medical AI models on a Tenstorrent Blackhole p150a from one command line.
 
 - **PASS**: at least one row passes, no row fails, and none is inconclusive.
 - **FAIL**: at least one row is outside the limit. One is enough, even if all the others pass.
-- **NO-DATA**: the bf16 reference that sets the limit could not be computed, so there is no verdict.
+- **NO-DATA**: the bf16 reference that sets the limit could not be computed, or came out identical to the fp32 one,
+  so there is no verdict.
 
 The table shows each port's check of record. When a port is fixed later, its own page shows the new check next to the old one.
 
@@ -55,15 +56,18 @@ The table shows each port's check of record. When a port is fixed later, its own
 | [`monai-retinanet-lung`](https://github.com/1c99/monai-pack-p150) | chest CT -> lung nodule box proposals | detect | Runs on p150a | [PASS](https://github.com/1c99/monai-pack-p150/blob/main/docs/M3.md) (thin margins: one row at 99.9 % of its bound, 3 rows pass only through the floor) | 5 PASS | no gate result | 79.5 ms end to end, 62.7 ms device forward per 128 x 128 x 64 crop (accurate) |
 | [`vsharp`](https://github.com/1c99/vsharp-p150) | undersampled multi-coil MRI k-space, one slice -> magnitude image | reconstruct | Runs on p150a | [NO-DATA](https://github.com/1c99/vsharp-p150/blob/main/docs/M3.md) (strict v2; the fastMRI knee check, registered first, has not run; the separate M4Raw check (0.3 T brain data, outside the model's training domain) is PASS, which is not a claim about image quality) | 8 PASS (M4Raw) | no gate result | 0.67 s and 1.43 s per slice in two runs on a loaded PC, load 11 and 36 (accurate) |
 | [`medasr`](https://github.com/1c99/medasr-p150) | 16 kHz mono English speech -> text (built for medical dictation) | transcribe | Runs on p150a | [PASS](https://github.com/1c99/medasr-p150/blob/main/README.md#validation) (real speech; word error rate 0.47 on doctor-patient conversation: card 0.4713, Google's own pipeline 0.4703) | 14 PASS | no gate result | 23.06 to 23.14 ms per 18.3 s segment, three rounds, all labelled not quiet (accurate) |
+| [`holoct`](https://github.com/1c99/holoct-p150) | 3D CT volume + text prompt -> text, and a 3D mask on a segmentation request | describe | Runs on p150a | [FAIL](https://github.com/1c99/holoct-p150/blob/main/README.md): 22 of 42 rows pass (8 fail, 12 NO-DATA) | 12 PASS, 3 FAIL, 6 NO-DATA | 10 PASS, 5 FAIL, 6 NO-DATA | 3.36 to 5.15 s fast, 3.60 to 5.39 s accurate per segmentation request on six CTs (from prepared inputs, CT preprocessing not counted; load not recorded) |
 
 Measured on one p150a in the test PC (AMD Ryzen 7 9700X, 64 GB DDR5, PCIe Gen5 x16, Ubuntu 24.04.5,
 tt-metal v0.81.0-rc1 `18b718f8`), batch 1 unless stated. Speed: 2026-12-10 to 2026-12-28. Accuracy check v2:
-2026-12-15 to 2026-12-17, and 2026-12-25 to 2026-12-28 for NV-Segment-CT, the two MONAI models, vSHARP and MedASR.
+2026-12-15 to 2026-12-17, 2026-12-23 for HoloCT, and 2026-12-25 to 2026-12-28 for NV-Segment-CT, the two MONAI models,
+vSHARP and MedASR.
 `fast` and `accurate` are the two precision profiles; vSHARP and MedASR ship `accurate` only, and `no gate result`
-means the port's gate did not measure `fast`. Each port keeps the logs behind its numbers in
+means the port's gate did not measure `fast`. Each port keeps the logs or records behind its numbers in
 `packaging/evidence/p150/wavefive-r7-9700x/`. H-optimus-0 ran stand-in
 weights of the same architecture, because its weights are gated. The accuracy check v2 columns give each port's
-verdict, linked to its page with every row, and its rows per profile ([Validation](#validation)). Qwen4 and CellGemma
+verdict, linked to its page with every row (HoloCT's page lists the failed rows and links the file with all of them),
+and its rows per profile ([Validation](#validation)). Qwen4 and CellGemma
 were scored on 2026-12-17 and both are FAIL (Qwen4 8 of 12 rows pass, CellGemma 25 of 50).
 
 NV-Segment-CT, the two MONAI models, vSHARP and MedASR ran the v2 rule as each port's own gate; their verdicts link
@@ -74,6 +78,11 @@ MedASR: PASS means the card computes what the reference computes, not that the t
 doctor-patient conversation segments (PriMock57) its word error rate is 0.4713 on the card and 0.4703 with Google's
 own pipeline, about 47 errors per 100 words. Google built the model for medical dictation, not conversation. Every
 transcript needs a person to check it.
+
+HoloCT: 8 of its 42 rows fail, 22 pass and 12 have no verdict. Six of the failed rows are on the language model's
+logits, and the cause of that error is not known; the other two are `fast` rows, on the detail encoder and the mask
+decoder. The 12 rows with no verdict are on the answer text, registered as the primary rows, and on token-by-token
+agreement, so the check does not judge the answers. They are model output, not a finding, and nobody has checked them.
 
 The MedSAM and RAD-DINO speed cells are from their v0.3.0 releases, measured on 2026-12-26 while one background job
 ran on the host (for MedSAM, one using about one core); each port lists the load of every run. v0.3.0 computes at
@@ -140,7 +149,8 @@ reference was recomputed on the test PC.
 - H-optimus-0 (stand-in weights) also misses 2 rows in `accurate`, which uses bf16 weights. The cause is not
   established.
 - NO-DATA: the bf16 CPU reference cannot run, because torch has no bf16 3D average pooling on the CPU (nnU-Net
-  ResEnc, and one TotalSegmentator variant).
+  ResEnc, and one TotalSegmentator variant). HoloCT's 12 NO-DATA rows have another cause: its bf16 run produced the
+  same tokens as fp32.
 - NOT-GATED: a batch run compared with a single run, not with fp32. Reported, not gated.
 - H-optimus-0 ran stand-in weights; its result says nothing about the real H-optimus-0 weights.
 - MedGemma 2's `accurate` is not a bf16 profile: to fit the 26B model on one card, both profiles store the expert,
@@ -153,7 +163,8 @@ reference was recomputed on the test PC.
   ([details](https://github.com/1c99/medgemma-2-p150/blob/main/docs/ACCURACY.md#reference-defect-found-after-the-release)).
 
 [docs/VALIDATION.md](docs/VALIDATION.md) explains the method. Where a port's results are published, the page its
-verdict links to (most often `docs/ACCURACY.md`) lists every row with its numbers and links its evidence.
+verdict links to (most often `docs/ACCURACY.md`) lists every row with its numbers and links its evidence; HoloCT's
+page lists its failed rows and links `results.json`, which has all of them.
 
 ## Limitations
 
@@ -167,8 +178,8 @@ verdict links to (most often `docs/ACCURACY.md`) lists every row with its number
   research purposes and not for clinical usage. The MONAI bundles are Apache-2.0 and call themselves examples, not for diagnostic use. MedASR is under
   the Health AI Developer Foundations terms, which restrict use. The vSHARP weights are tagged Apache-2.0 with no
   licence file; its training-data agreements were not read.
-- **`cellgemma`, `fast-foundationstereo`, `nv-segment-ct`, `monai-swin-unetr`, `monai-retinanet-lung`, `vsharp` and
-  `medasr`** have no tt-med adapter; run them through their ports. `tt-med info --model <name>` says why, and each
+- **`cellgemma`, `fast-foundationstereo`, `nv-segment-ct`, `monai-swin-unetr`, `monai-retinanet-lung`, `vsharp`,
+  `medasr` and `holoct`** have no tt-med adapter; run them through their ports. `tt-med info --model <name>` says why, and each
   port's README has its install and run commands.
 
 ## Related work

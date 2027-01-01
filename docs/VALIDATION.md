@@ -39,6 +39,13 @@ NV-Segment-CT, the MONAI pack, vSHARP and MedASR do not ship a `cleanroom-v2` fo
 own gate, with references made on the test PC and its own result files. The registry names those files (`port_gate`),
 and a test compares the row counts with them. Their pages say how the inputs, rows and floors were fixed.
 
+HoloCT ships a `cleanroom-v2` folder in its own layout: `results.json` with every row, the reference manifest and the
+generated texts, with no run logs and no `docs/ACCURACY.md`. Its README gives the counts and the failed rows, and its
+`docs/GATES_PREREG.md` was registered before any reference or device output existed. Two operations of its bf16
+reference are the port's own definitions, registered before the references were made: torch has no bf16 3D average
+pooling on the CPU, and its bf16 3D convolution was too slow. The registry holds the record (`v2_record`), and a test
+compares it with that `results.json`.
+
 vSHARP is the exception to the rule as written: torch has no bfloat16 FFT, so its strict v2 status is NO-DATA. Its
 separate M4Raw check computes each FFT in complex64 and rounds it. It passes 8 of 8 rows, and the table keeps the
 verdict NO-DATA. Its first registered check, on fastMRI, has not run.
@@ -47,7 +54,8 @@ verdict NO-DATA. Its first registered check, on fastMRI, has not run.
 
 - **PASS** / **FAIL**: inside or outside the bound. A FAIL stays a FAIL.
 - **NO-DATA**: the bf16 CPU reference cannot be computed, so there is no envelope. The p150a output is still
-  compared with fp32, and that value is shown.
+  compared with fp32, and that value is shown. A row is also NO-DATA when the bf16 run gives the same output as fp32
+  (HoloCT's answer and token-agreement rows), since it then sets no envelope.
 - **NOT-GATED**: the metric does not compare with fp32 (for example a batch run against a single run). It is
   reported, not gated.
 - **INCONCLUSIVE**: a reference is missing or does not match its manifest.
@@ -74,6 +82,7 @@ weights. The cause is not established.
 ## Results
 
 The README model table gives each port's verdict. For a port whose results are published it also gives the rows per
-profile, and every row with its numbers is on the page the verdict links to (most often `docs/ACCURACY.md`). Qwen4 and CellGemma were scored on
+profile, and every row with its numbers is on the page the verdict links to (most often `docs/ACCURACY.md`; for
+HoloCT it is in `results.json`, which its README links). Qwen4 and CellGemma were scored on
 2026-12-17 and both are FAIL (8 of 12 rows pass for Qwen4, 25 of 50 for CellGemma); their rows are in each port's
 `docs/VALIDATION.md`. These two ports do not ship a `cleanroom-v2` folder.
