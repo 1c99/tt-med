@@ -41,8 +41,8 @@ before anything loads.
 
 `--input sample` runs the shipped sample of the port. The `policy` and `worldmodel` samples are in exactly these
 request formats. A model without a tt-med adapter (today `cellgemma`, `fast-foundationstereo`, `nv-segment-ct`,
-`monai-swin-unetr`, `monai-retinanet-lung`, `vsharp`, `medasr` and `holoct`) is listed but not run; `tt-med info` says why.
-Their install and run commands are in each port's README.
+`monai-swin-unetr`, `monai-retinanet-lung`, `vsharp`, `medasr` and `holoct`) is listed but not run; `tt-med info` says
+why. Their install and run commands are in each port's README.
 
 ## Where tt-med finds the ports
 
@@ -109,5 +109,5 @@ MedSAM authors, the TotalSegmentator authors, the FleXray authors, Bioptimus (H-
 MIC-DKFZ (nnU-Net), Google (MedGemma, Gemma, CellGemma, MedASR), NVIDIA (GR00T-H, Cosmos-H-Dreams, VISTA3D), the Qwen team (Qwen4,
 and the Qwen3-VL-2B config and tokenizer GR00T-H uses), Wan2.1, lightx2v and TAEHV (the Cosmos-H-Dreams video
 decoders), timm (the DINOv2 stand-in weights for H-optimus-0), Project MONAI (the Model Zoo
-bundles), NKI-AI (DIRECT and vSHARP) and Alibaba DAMO Academy (HoloCT, on a Qwen3-VL-4B backbone). tt-metal and TTNN are Tenstorrent's
-(Apache-2.0).
+bundles), NKI-AI (DIRECT and vSHARP) and Alibaba DAMO Academy (HoloCT, on a Qwen3-VL-4B backbone). tt-metal and TTNN
+are Tenstorrent's (Apache-2.0).

@@ -179,8 +179,8 @@ page lists its failed rows and links `results.json`, which has all of them.
   the Health AI Developer Foundations terms, which restrict use. The vSHARP weights are tagged Apache-2.0 with no
   licence file; its training-data agreements were not read.
 - **`cellgemma`, `fast-foundationstereo`, `nv-segment-ct`, `monai-swin-unetr`, `monai-retinanet-lung`, `vsharp`,
-  `medasr` and `holoct`** have no tt-med adapter; run them through their ports. `tt-med info --model <name>` says why, and each
-  port's README has its install and run commands.
+  `medasr` and `holoct`** have no tt-med adapter; run them through their ports. `tt-med info --model <name>` says why,
+  and each port's README has its install and run commands.
 
 ## Related work
 
