@@ -41,7 +41,8 @@ def _sent_kwargs(entry, real) -> dict:
     record.__signature__ = inspect.signature(real)
     fake = record if entry.load.kind == "init" else SimpleNamespace(**{entry.load.kind: record})
     params = inspect.signature(real).parameters
-    argv = [entry.task, "--model", entry.key, *TASK_ARGS[entry.task], *ADAPTER_ARGS.get(entry.adapter, []), "--backend", "tt", "--profile", "fast",
+    argv = [entry.task, "--model", entry.key, *TASK_ARGS[entry.task], *ADAPTER_ARGS.get(entry.adapter, []),
+            "--backend", "tt", "--profile", "fast",
             *[a for name, flag in LOAD_FLAGS.items() if name in params for a in flag]]
     assert cli.main(argv, loader=lambda e: fake) == 1
     return seen
