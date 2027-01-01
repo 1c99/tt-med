@@ -34,7 +34,7 @@ models:
     licence: >-
       research use only (the authors' official medsam_vit_b.pth); the third-party Aniketg6/Fine-Tuned-MedSAM copy
       of the same file states Apache-2.0
-    licence_url: "https://github.com/bowang-lab/MedSAM"
+    licence_url: "https://drive.google.com/drive/folders/1ETWmi4AiniJeWOt6HAsYgTjYv_fkgzoN"
     sample: "code/tt_medsam/samples/spleen_10_z026.png"
     sample_licence: "CC-BY-SA 4.0 (Medical Segmentation Decathlon Task09_Spleen)"
     status: runs-on-p150

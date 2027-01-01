@@ -6,6 +6,10 @@ All notable changes to tt-med are listed here. The format follows
 
 ## [Unreleased]
 
+- MedSAM: `docs/USAGE.md` gives the sample's box (`--box 77,186,140.5,292.5`, from MedSAM's own quickstart). MedSAM
+  v0.3 ships no box file beside its sample, so `--input sample` alone stopped with "this model needs at least one
+  --box". Its licence link now points to the authors' checkpoint folder, as MedSAM's card does; the GitHub repository
+  it linked carries only the code's Apache-2.0 licence.
 - Listed one more public medical port, HoloCT (`holoct`, 3D CT and text). Accuracy check v2: FAIL, 22 of 42 rows pass
   (8 fail, 12 NO-DATA). It has no tt-med adapter; run it through its port. Numbers are copied from its public page at
   v0.1.0.

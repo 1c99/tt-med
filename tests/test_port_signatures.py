@@ -15,6 +15,7 @@ from tt_med.registry import load_registry
 TASK_ARGS = {"segment": ["--input", "sample"], "embed": ["--input", "sample"], "policy": ["--input", "sample"],
              "worldmodel": ["--input", "sample"], "describe": ["--input", "sample", "--prompt", "q"],
              "llm": ["--prompt", "q"]}
+ADAPTER_ARGS = {"segment_boxes": ["--box", "77,186,140.5,292.5"]}  # MedSAM's public quickstart box; v0.3 ships no box file
 LOAD_FLAGS = {"device_id": ["--device-id", "0"], "weights_dir": ["--weights-dir", "/w"], "warmup": ["--no-warmup"]}
 OPENS_OWN_DEVICE = {"gr00t-h", "cosmos-h-dreams"}  # from_pretrained(device=None) opens a p150 itself
 RUNNABLE = sorted(k for k, e in load_registry().items() if e.runnable)
@@ -40,7 +41,7 @@ def _sent_kwargs(entry, real) -> dict:
     record.__signature__ = inspect.signature(real)
     fake = record if entry.load.kind == "init" else SimpleNamespace(**{entry.load.kind: record})
     params = inspect.signature(real).parameters
-    argv = [entry.task, "--model", entry.key, *TASK_ARGS[entry.task], "--backend", "tt", "--profile", "fast",
+    argv = [entry.task, "--model", entry.key, *TASK_ARGS[entry.task], *ADAPTER_ARGS.get(entry.adapter, []), "--backend", "tt", "--profile", "fast",
             *[a for name, flag in LOAD_FLAGS.items() if name in params for a in flag]]
     assert cli.main(argv, loader=lambda e: fake) == 1
     return seen

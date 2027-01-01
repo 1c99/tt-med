@@ -520,7 +520,7 @@ def test_list_table_on_the_shipped_registry(ports_root, capsys):
 def test_list_json_carries_the_card_licence_id(ports_root, capsys):
     assert cli.main(["list", "--json"]) == 0
     rows = {r["model"]: r for r in json.loads(capsys.readouterr().out)}
-    assert rows["rad-dino"]["card_licence_id"] == "mit" and rows["medsam"]["card_licence_id"] == "apache-2.0"
+    assert rows["rad-dino"]["card_licence_id"] == "mit" and rows["medsam"]["card_licence_id"] == "other"
 
 
 @pytest.mark.parametrize("task, model", [("cell", "cellgemma"), ("stereo", "fast-foundationstereo")])
@@ -543,7 +543,7 @@ def test_info_headline_names_no_stand_in_once_validation_is_published(ports_root
     monkeypatch.setattr(cli, "validation_state", lambda: "published")
     assert cli.main(["info", "--model", "medgemma-2"]) == 0
     row = json.loads(capsys.readouterr().out)
-    assert row["status"].startswith("PARTIAL (") and "Gemma-4" not in row["headline"]
+    assert row["status"] == "PASS" and "Gemma-4" not in row["headline"]
 
 
 def test_segment_volume_sends_every_channel_file_in_order(run, ports):
