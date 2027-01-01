@@ -60,8 +60,8 @@ The table shows each port's check of record. When a port is fixed later, its own
 
 Measured on one p150a in the test PC (AMD Ryzen 7 9700X, 64 GB DDR5, PCIe Gen5 x16, Ubuntu 24.04.5,
 tt-metal v0.81.0-rc1 `18b718f8`), batch 1 unless stated. Speed: 2026-12-10 to 2026-12-28. Accuracy check v2:
-2026-12-15 to 2026-12-17, 2026-12-23 for HoloCT, and 2026-12-25 to 2026-12-28 for NV-Segment-CT, the two MONAI models,
-vSHARP and MedASR.
+2026-12-15 to 2026-12-17, and 2026-12-25 to 2026-12-28 for NV-Segment-CT, the two MONAI models, vSHARP and MedASR;
+HoloCT's page gives no scoring date.
 `fast` and `accurate` are the two precision profiles; vSHARP and MedASR ship `accurate` only, and `no gate result`
 means the port's gate did not measure `fast`. Each port keeps the logs or records behind its numbers in
 `packaging/evidence/p150/wavefive-r7-9700x/`. H-optimus-0 ran stand-in
@@ -83,6 +83,7 @@ HoloCT: 8 of its 42 rows fail, 22 pass and 12 have no verdict. Six of the failed
 logits, and the cause of that error is not known; the other two are `fast` rows, on the detail encoder and the mask
 decoder. The 12 rows with no verdict are on the answer text, registered as the primary rows, and on token-by-token
 agreement, so the check does not judge the answers. They are model output, not a finding, and nobody has checked them.
+The air-CT control did not discriminate, in 6 of 6 cells.
 
 The MedSAM and RAD-DINO speed cells are from their v0.3.0 releases, measured on 2026-12-26 while one background job
 ran on the host (for MedSAM, one using about one core); each port lists the load of every run. v0.3.0 computes at

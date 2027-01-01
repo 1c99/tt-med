@@ -466,7 +466,7 @@ models:
     status: runs-on-p150
     speed: "3.36 to 5.15 s fast, 3.60 to 5.39 s accurate per segmentation request on six CTs (from prepared inputs, CT preprocessing not counted; load not recorded)"
     evidence: "packaging/evidence/p150/wavefive-r7-9700x/"
-    v2_record: {verdict: FAIL, scored: "2026-12-23", passed: 22, total: 42, page: README.md,
+    v2_record: {verdict: FAIL, scored: "date not stated", passed: 22, total: 42, page: README.md,
                 accurate: {PASS: 12, FAIL: 3, NO-DATA: 6}, fast: {PASS: 10, FAIL: 5, NO-DATA: 6}}
     blocked_on: >-
       tt-med has no adapter for this port (one script takes one CT and one prompt, and the CT preprocessing runs in a

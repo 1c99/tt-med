@@ -395,7 +395,7 @@ def test_a_v2_record_with_a_page_needs_rows_that_add_up():
 
 
 def test_a_v2_record_never_counts_a_row_without_a_verdict_as_a_fail():
-    rec = {"verdict": "FAIL", "scored": "2026-12-23", "passed": 22, "total": 42, "page": "README.md",
+    rec = {"verdict": "FAIL", "scored": "date not stated", "passed": 22, "total": 42, "page": "README.md",
            "accurate": {"PASS": 12, "FAIL": 3, "NO-DATA": 6}, "fast": {"PASS": 10, "FAIL": 5, "NO-DATA": 6}}
     assert load_registry(entries=[_entry(v2_record=rec)])["m"].v2_record.said == \
         "FAIL: 22 of 42 rows pass (8 fail, 12 NO-DATA)"
