@@ -39,12 +39,13 @@ NV-Segment-CT, the MONAI pack, vSHARP and MedASR do not ship a `cleanroom-v2` fo
 own gate, with references made on the test PC and its own result files. The registry names those files (`port_gate`),
 and a test compares the row counts with them. Their pages say how the inputs, rows and floors were fixed.
 
-HoloCT ships a `cleanroom-v2` folder in its own layout: `results.json` with every row, the reference manifest and the
-generated texts, with no run logs and no `docs/ACCURACY.md`. Its README gives the counts and the failed rows, and its
-`docs/GATES_PREREG.md` was registered before any reference or device output existed. Two operations of its bf16
-reference are the port's own definitions, registered before the references were made: torch has no bf16 3D average
-pooling on the CPU, and its bf16 3D convolution was too slow. The registry holds the record (`v2_record`), and a test
-compares it with that `results.json`.
+HoloCT ships a `cleanroom-v2` folder in its own layout: `results.json` with every row and the generated texts, with no
+run logs and no `docs/ACCURACY.md`. Its `results.json` records no commit and it ships no `build_info.json`; its
+reference manifest (`eval/v2/reference_manifest.v2.json`) records the development commit of the references. Its README
+gives the counts and the failed rows, and its `docs/GATES_PREREG.md` was registered before any reference or device
+output existed. Two operations of its bf16 reference are the port's own definitions, registered before the references
+were made: torch has no bf16 3D average pooling on the CPU, and its bf16 3D convolution was too slow. The registry holds
+the record (`v2_record`), and a test compares it with that `results.json`.
 
 vSHARP is the exception to the rule as written: torch has no bfloat16 FFT, so its strict v2 status is NO-DATA. Its
 separate M4Raw check computes each FFT in complex64 and rounds it. It passes 8 of 8 rows, and the table keeps the
